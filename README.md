@@ -25,7 +25,7 @@ Coordinates a multi-agent loop involving planning, development, review, and publ
 
 Key constraint: Pure orchestration only — the coordinator MUST NOT read codebase files or write code. It passes tasks directly to subagents and forces them to load and execute their corresponding workspace skills.
 
-### 2. [artifact-builder](./artifact-builder/SKILL.md)
+### 2. [html-artifact-builder](./html-artifact-builder/SKILL.md)
 Creates polished, responsive, standalone HTML artifacts such as dashboards, reports, presentations, data visualizations, comparisons, and interactive tools. The workflow includes:
 
 - **Component library**: documented layouts, typography, metrics/KPI cards, charts, tables, callouts, interactive elements, and diagrams (`./components/`)
@@ -112,7 +112,7 @@ Depending on which skills you plan to use, ensure the following host application
 | :--- | :--- | :--- | :--- |
 | **Git** | `2.30+` | `agent-loop`, `pull-request`, `code-review`, `project-change-intelligence`, `codebase-context-generator` | Distributed version control system.<br/>👉 [git-scm.com](https://git-scm.com/) |
 | **GitHub CLI (`gh`)** | `2.40+` | `pull-request`, `agent-loop`, `project-change-intelligence` | Official GitHub CLI for branch push, authentication, and PR automation.<br/>👉 [cli.github.com](https://cli.github.com/) |
-| **Python 3** | `3.10+` | `artifact-builder`, `email-triage`, `slack-cli`, `yt-random-comment-picker`, `codebase-context-generator` | Python runtime environment for executing automation script suites and tests.<br/>👉 [python.org/downloads](https://www.python.org/downloads/) |
+| **Python 3** | `3.10+` | `html-artifact-builder`, `email-triage`, `slack-cli`, `yt-random-comment-picker`, `codebase-context-generator` | Python runtime environment for executing automation script suites and tests.<br/>👉 [python.org/downloads](https://www.python.org/downloads/) |
 | **Node.js & npm** | `v18+` | `manual-automation`, `refactoring` | JavaScript runtime required for Chrome DevTools MCP and universal quality gates.<br/>👉 [nodejs.org](https://nodejs.org/) |
 
 ### 2. Service & Platform CLIs

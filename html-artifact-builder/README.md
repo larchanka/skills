@@ -79,7 +79,7 @@ No Node.js installation, package manager, web server, or internet connection is 
 
 ## Quick Start & CLI Usage
 
-The commands below assume the skill lives at `SKILL_DIR` (the `artifact-builder/` directory) and your artifact working directory is `./artifact/`. Adjust paths to your project layout.
+The commands below assume the skill lives at `SKILL_DIR` (the `html-artifact-builder/` directory) and your artifact working directory is `./artifact/`. Adjust paths to your project layout.
 
 ### 1. Create the HTML body fragment
 

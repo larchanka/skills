@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for artifact-builder scripts (build, validate, preview)."""
+"""Unit tests for html-artifact-builder scripts (build, validate, preview)."""
 
 import io
 import json

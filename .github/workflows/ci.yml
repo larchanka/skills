@@ -30,8 +30,8 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run artifact-builder tests
-        run: python -m unittest discover -s artifact-builder/tests -p "test_*.py" -v
+      - name: Run html-artifact-builder tests
+        run: python -m unittest discover -s html-artifact-builder/tests -p "test_*.py" -v
 
       - name: Run codebase-context-generator tests
         run: python -m unittest discover -s codebase-context-generator/tests -p "test_*.py" -v
@@ -69,4 +69,4 @@ jobs:
         run: pip-audit -r requirements.txt
 
       - name: Run Python SAST code security audit (bandit)
-        run: bandit -r artifact-builder/ codebase-context-generator/ email-triage/ slack-cli/ yt-random-comment-picker/ -ll -x "*/tests/*"
+        run: bandit -r html-artifact-builder/ codebase-context-generator/ email-triage/ slack-cli/ yt-random-comment-picker/ -ll -x "*/tests/*"
