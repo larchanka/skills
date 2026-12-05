@@ -42,6 +42,7 @@ a:hover { text-decoration-thickness: 2px; }
 .card {
   min-width: 0;
   padding: 22px;
+  margin-bottom: var(--space-4);
   background: var(--color-surface, #fff);
   border: 1px solid var(--color-border, #dce2ea);
   border-radius: var(--radius-lg, 16px);
