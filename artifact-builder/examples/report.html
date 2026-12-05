@@ -1,0 +1,67 @@
+<article class="artifact-page report-layout">
+  <header class="report-header">
+    <p class="eyebrow">ENGINEERING / RESEARCH NOTE 04</p>
+    <h1>Reducing deployment lead time</h1>
+    <p class="report-subtitle">A practical review of the delivery pipeline and the changes that had the greatest impact.</p>
+    <div class="report-meta"><span>Prepared for: Engineering leadership</span><span>December 2026</span><span>Reading time: 6 min</span></div>
+  </header>
+
+  <section class="callout callout-neutral">
+    <h2>Executive summary</h2>
+    <p>The team reduced median deployment lead time from 74 minutes to 29 minutes over eight weeks. The largest gains came from parallel test execution, smaller pull requests, and removing a manual approval step for low-risk changes.</p>
+  </section>
+
+  <nav class="contents card" aria-label="Table of contents">
+    <h2>In this report</h2>
+    <ol><li><a href="#baseline">Baseline</a></li><li><a href="#changes">Changes introduced</a></li><li><a href="#results">Results</a></li><li><a href="#next-steps">Next steps</a></li></ol>
+  </nav>
+
+  <section id="baseline" class="prose-section">
+    <h2>1. Baseline</h2>
+    <p>At the start of the review, a typical change waited in several queues: pull request review, the continuous integration pipeline, and a final release approval. The time spent waiting was often greater than the time spent executing the work.</p>
+    <div class="metric-grid metric-grid-compact">
+      <div class="card metric-card"><p class="metric-label">Median lead time</p><p class="metric-value">74 min</p></div>
+      <div class="card metric-card"><p class="metric-label">Median PR size</p><p class="metric-value">420 LOC</p></div>
+      <div class="card metric-card"><p class="metric-label">Deployments / week</p><p class="metric-value">18</p></div>
+    </div>
+  </section>
+
+  <section id="changes" class="prose-section">
+    <h2>2. Changes introduced</h2>
+    <h3>Parallelize independent checks</h3>
+    <p>Linting, unit tests, and static analysis were moved into independent jobs. This reduced the critical path without reducing test coverage.</p>
+    <h3>Keep pull requests smaller</h3>
+    <p>The team agreed to split broad refactoring work from behavior changes. Reviewers could then assess each change more quickly and with less context switching.</p>
+    <div class="callout callout-info"><strong>Implementation note</strong><p>Pipeline changes were rolled out incrementally. Each stage was measured before the next change was introduced.</p></div>
+  </section>
+
+  <section id="results" class="prose-section">
+    <h2>3. Results</h2>
+    <p>Median lead time fell by 61%. The improvement was consistent across most repositories, although services with long-running integration tests remain slower.</p>
+    <div class="card">
+      <h3>Median deployment lead time</h3>
+      <p class="muted">Minutes · before and after the improvements</p>
+      <div class="bar-comparison">
+        <div class="bar-row"><span>Before</span><div class="bar-track"><span class="bar-fill" style="width:100%"></span></div><strong>74</strong></div>
+        <div class="bar-row"><span>After</span><div class="bar-track"><span class="bar-fill" style="width:39.2%"></span></div><strong>29</strong></div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Measure</th><th>Before</th><th>After</th><th>Change</th></tr></thead>
+        <tbody>
+          <tr><td>Median lead time</td><td>74 min</td><td>29 min</td><td class="positive">−61%</td></tr>
+          <tr><td>Deployments per week</td><td>18</td><td>31</td><td class="positive">+72%</td></tr>
+          <tr><td>Change failure rate</td><td>8.1%</td><td>7.8%</td><td class="positive">−0.3 pp</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="next-steps" class="prose-section">
+    <h2>4. Next steps</h2>
+    <ul><li>Profile the remaining slow integration tests.</li><li>Track review waiting time separately from active review time.</li><li>Repeat the analysis after the next release cycle.</li></ul>
+  </section>
+
+  <footer class="report-footer"><p>Data in this example is fictional and provided to demonstrate report structure.</p></footer>
+</article>

@@ -1,0 +1,55 @@
+<div class="artifact-page">
+  <header class="page-header">
+    <div><p class="eyebrow">TECHNICAL DECISION RECORD</p><h1>Choosing a background job system</h1><p class="page-description">A comparison of three options for a small team running services on Kubernetes.</p></div>
+    <span class="badge">Decision support</span>
+  </header>
+
+  <section class="card recommendation-card">
+    <p class="eyebrow">CURRENT RECOMMENDATION</p>
+    <h2>Start with managed queue infrastructure</h2>
+    <p>For this scenario, a managed queue offers the best balance of operational effort and reliability. Revisit a dedicated workflow engine if orchestration complexity becomes a real requirement.</p>
+  </section>
+
+  <section class="comparison-grid">
+    <article class="card option-card">
+      <div class="option-heading"><h2>Managed queue</h2><span class="badge badge-success">Recommended</span></div>
+      <p class="option-summary">A cloud-managed message queue with workers deployed alongside the application.</p>
+      <p class="option-price">Low–medium <span class="muted">operational effort</span></p>
+      <h3>Advantages</h3><ul class="pros"><li>Minimal infrastructure to operate</li><li>Simple producer/consumer model</li><li>Good fit for asynchronous tasks</li></ul>
+      <h3>Trade-offs</h3><ul class="cons"><li>Vendor-specific features</li><li>Complex workflows need extra code</li></ul>
+    </article>
+    <article class="card option-card">
+      <div class="option-heading"><h2>Redis-backed queue</h2></div>
+      <p class="option-summary">A queue library using an existing Redis deployment for scheduling and job state.</p>
+      <p class="option-price">Medium <span class="muted">operational effort</span></p>
+      <h3>Advantages</h3><ul class="pros"><li>Developer-friendly APIs</li><li>Useful scheduling features</li><li>Can reuse existing infrastructure</li></ul>
+      <h3>Trade-offs</h3><ul class="cons"><li>Redis becomes critical infrastructure</li><li>Durability depends on configuration</li></ul>
+    </article>
+    <article class="card option-card">
+      <div class="option-heading"><h2>Workflow engine</h2></div>
+      <p class="option-summary">A durable execution platform for long-running, multi-step business processes.</p>
+      <p class="option-price">High <span class="muted">initial complexity</span></p>
+      <h3>Advantages</h3><ul class="pros"><li>Durable workflow state</li><li>Retries and timeouts are first-class</li><li>Good visibility into execution</li></ul>
+      <h3>Trade-offs</h3><ul class="cons"><li>More concepts to learn</li><li>Potentially excessive for simple jobs</li></ul>
+    </article>
+  </section>
+
+  <section class="card">
+    <h2>Decision matrix</h2>
+    <p class="muted">Qualitative assessment for this example scenario. Higher is better.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Criterion</th><th>Managed queue</th><th>Redis queue</th><th>Workflow engine</th></tr></thead>
+        <tbody>
+          <tr><td>Operational simplicity</td><td>High</td><td>Medium</td><td>Low</td></tr>
+          <tr><td>Workflow capabilities</td><td>Low</td><td>Medium</td><td>High</td></tr>
+          <tr><td>Time to first deployment</td><td>High</td><td>High</td><td>Medium</td></tr>
+          <tr><td>Portability</td><td>Medium</td><td>High</td><td>Medium</td></tr>
+          <tr><td>Long-running jobs</td><td>Medium</td><td>Medium</td><td>High</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="callout callout-warning"><strong>Assumptions</strong><p>This recommendation assumes moderate throughput, a small operations team, and no requirement for complex multi-day workflows. Different constraints may change the result.</p></section>
+</div>

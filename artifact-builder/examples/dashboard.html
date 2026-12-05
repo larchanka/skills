@@ -1,0 +1,94 @@
+<div class="artifact-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">OPERATIONS / OVERVIEW</p>
+      <h1>Platform health</h1>
+      <p class="page-description">A snapshot of service reliability and usage over the last 30 days.</p>
+    </div>
+    <div class="header-actions">
+      <span class="badge badge-success">All systems operational</span>
+      <span class="muted">Updated 09:42 UTC</span>
+    </div>
+  </header>
+
+  <section class="metric-grid" aria-label="Key metrics">
+    <article class="card metric-card">
+      <p class="metric-label">Requests</p>
+      <p class="metric-value">18.4M</p>
+      <p class="metric-change positive">↑ 12.8% <span class="muted">vs previous period</span></p>
+    </article>
+    <article class="card metric-card">
+      <p class="metric-label">Availability</p>
+      <p class="metric-value">99.96%</p>
+      <p class="metric-change positive">↑ 0.03 pp <span class="muted">vs previous period</span></p>
+    </article>
+    <article class="card metric-card">
+      <p class="metric-label">Median latency</p>
+      <p class="metric-value">142 ms</p>
+      <p class="metric-change positive">↓ 8.2% <span class="muted">vs previous period</span></p>
+    </article>
+    <article class="card metric-card">
+      <p class="metric-label">Error rate</p>
+      <p class="metric-value">0.18%</p>
+      <p class="metric-change negative">↑ 0.04 pp <span class="muted">vs previous period</span></p>
+    </article>
+  </section>
+
+  <section class="section-grid section-grid-wide">
+    <article class="card">
+      <div class="card-header">
+        <div>
+          <h2>Request volume</h2>
+          <p class="muted">Daily requests · millions</p>
+        </div>
+        <span class="badge">Last 30 days</span>
+      </div>
+      <div class="chart-container">
+        <svg viewBox="0 0 640 230" role="img" aria-labelledby="requests-title requests-desc" class="chart-svg">
+          <title id="requests-title">Daily request volume</title>
+          <desc id="requests-desc">Request volume rises gradually from 0.42 to 0.71 million per day.</desc>
+          <g class="chart-grid">
+            <line x1="48" y1="25" x2="620" y2="25"/><line x1="48" y1="75" x2="620" y2="75"/>
+            <line x1="48" y1="125" x2="620" y2="125"/><line x1="48" y1="175" x2="620" y2="175"/>
+          </g>
+          <g class="chart-labels">
+            <text x="8" y="29">0.8</text><text x="8" y="79">0.6</text><text x="8" y="129">0.4</text><text x="8" y="179">0.2</text>
+            <text x="48" y="210">Nov 1</text><text x="235" y="210">Nov 10</text><text x="425" y="210">Nov 20</text><text x="580" y="210">Nov 30</text>
+          </g>
+          <path class="chart-area" d="M48 120 L88 112 L128 116 L168 98 L208 105 L248 91 L288 95 L328 78 L368 84 L408 70 L448 74 L488 55 L528 62 L568 43 L608 48 L608 175 L48 175 Z"/>
+          <path class="chart-line" d="M48 120 L88 112 L128 116 L168 98 L208 105 L248 91 L288 95 L328 78 L368 84 L408 70 L448 74 L488 55 L528 62 L568 43 L608 48"/>
+        </svg>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-header">
+        <div><h2>Traffic by region</h2><p class="muted">Share of total requests</p></div>
+      </div>
+      <div class="distribution-list">
+        <div class="distribution-item"><div class="distribution-label"><span>Europe</span><strong>46%</strong></div><div class="progress-track"><span class="progress-fill" style="width:46%"></span></div></div>
+        <div class="distribution-item"><div class="distribution-label"><span>North America</span><strong>32%</strong></div><div class="progress-track"><span class="progress-fill" style="width:32%"></span></div></div>
+        <div class="distribution-item"><div class="distribution-label"><span>Asia Pacific</span><strong>17%</strong></div><div class="progress-track"><span class="progress-fill" style="width:17%"></span></div></div>
+        <div class="distribution-item"><div class="distribution-label"><span>Other</span><strong>5%</strong></div><div class="progress-track"><span class="progress-fill" style="width:5%"></span></div></div>
+      </div>
+      <p class="footnote">Illustrative data for layout demonstration.</p>
+    </article>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div><h2>Recent incidents</h2><p class="muted">Latest service events</p></div>
+      <a href="#incident-table">View all</a>
+    </div>
+    <div class="table-wrap">
+      <table id="incident-table">
+        <thead><tr><th>Incident</th><th>Service</th><th>Started</th><th>Duration</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Elevated API latency</td><td>Public API</td><td>Today, 08:14</td><td>12 min</td><td><span class="badge badge-success">Resolved</span></td></tr>
+          <tr><td>Delayed background jobs</td><td>Worker queue</td><td>Yesterday, 16:32</td><td>28 min</td><td><span class="badge badge-success">Resolved</span></td></tr>
+          <tr><td>Database failover</td><td>Primary database</td><td>Nov 27, 11:06</td><td>3 min</td><td><span class="badge badge-success">Resolved</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

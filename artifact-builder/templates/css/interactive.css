@@ -1,0 +1,30 @@
+/* Interactive widgets and presentation */
+.tabs { width: 100%; }
+.tab-list { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--color-border, #dce2ea); }
+.tab-list [role="tab"] { padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--color-text-muted, #667085); }
+.tab-list [role="tab"][aria-selected="true"] { border-bottom-color: var(--color-primary, #315efb); color: var(--color-primary, #315efb); font-weight: 700; }
+.accordion { padding: 14px 0; border-bottom: 1px solid var(--color-border, #dce2ea); }
+.accordion summary { cursor: pointer; font-weight: 700; }
+.accordion p { color: var(--color-text-muted, #667085); }
+.tool-results { background: #f8faff; }
+.result-value { margin: 8px 0; font-size: clamp(2.2rem, 6vw, 3.2rem); line-height: 1.1; font-weight: 800; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.result-breakdown { margin: 24px 0; border-top: 1px solid var(--color-border, #dce2ea); }
+.result-breakdown div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--color-border, #dce2ea); }
+.presentation { max-width: 1100px; min-height: 90vh; display: flex; flex-direction: column; }
+.presentation-toolbar { display: flex; justify-content: space-between; align-items: center; }
+.slide { flex: 1; min-height: 58vh; display: flex; flex-direction: column; justify-content: center; padding: 8vh 5vw; }
+.slide h1 { max-width: 850px; margin: 10px 0 20px; font-size: clamp(2.8rem, 8vw, 5.6rem); line-height: 1.02; letter-spacing: -.05em; }
+.slide h2 { max-width: 850px; margin: 10px 0 28px; font-size: clamp(2.1rem, 6vw, 4rem); line-height: 1.08; letter-spacing: -.04em; }
+.slide-lead { max-width: 760px; color: var(--color-text-muted, #667085); font-size: clamp(1.2rem, 2.5vw, 1.7rem); }
+.slide-note { margin-top: 34px; color: var(--color-text-muted, #667085); }
+.slide-columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.slide-point { padding: 18px; border: 1px solid var(--color-border, #dce2ea); border-radius: var(--radius-lg, 16px); background: var(--color-surface, #fff); }
+.slide-point p { margin-bottom: 0; color: var(--color-text-muted, #667085); }
+.step-list { list-style: none; margin: 0; padding: 0; counter-reset: steps; }
+.step-list li { display: grid; grid-template-columns: 48px 1fr; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--color-border, #dce2ea); counter-increment: steps; }
+.step-list li:before { content: "0" counter(steps); color: var(--color-primary, #315efb); font-weight: 800; }
+.step-list span { grid-column: 2; color: var(--color-text-muted, #667085); }
+.presentation-controls { display: flex; align-items: center; gap: 14px; padding: 18px 0; border-top: 1px solid var(--color-border, #dce2ea); }
+.presentation-progress { flex: 1; height: 5px; overflow: hidden; border-radius: 99px; background: #e9edf3; }
+.presentation-progress span { display: block; width: 25%; height: 100%; background: var(--color-primary, #315efb); transition: width .2s ease; }
+.slide-counter { color: var(--color-text-muted, #667085); font-size: var(--font-size-sm, 14px); font-variant-numeric: tabular-nums; }

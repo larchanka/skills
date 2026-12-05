@@ -1,0 +1,89 @@
+<div class="artifact-page" data-explorer>
+  <header class="page-header">
+    <div><p class="eyebrow">DATA EXPLORER</p><h1>Service catalogue</h1><p class="page-description">Search and filter a sample inventory of application services.</p></div>
+    <span class="badge">12 services</span>
+  </header>
+
+  <section class="metric-grid metric-grid-compact">
+    <article class="card metric-card"><p class="metric-label">Total services</p><p class="metric-value" data-total>12</p></article>
+    <article class="card metric-card"><p class="metric-label">Production</p><p class="metric-value">8</p></article>
+    <article class="card metric-card"><p class="metric-label">Needs attention</p><p class="metric-value">2</p></article>
+  </section>
+
+  <section class="card">
+    <div class="filter-row">
+      <label class="field"><span>Search services</span><input type="search" placeholder="Search by name or owner…" data-search></label>
+      <label class="field"><span>Environment</span><select data-environment><option value="">All environments</option><option>Production</option><option>Staging</option><option>Development</option></select></label>
+      <label class="field"><span>Status</span><select data-status><option value="">All statuses</option><option>Healthy</option><option>Degraded</option><option>Maintenance</option></select></label>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th><button type="button" class="table-sort" data-sort="name">Service ↕</button></th><th>Owner</th><th>Environment</th><th><button type="button" class="table-sort" data-sort="status">Status ↕</button></th><th>Updated</th></tr></thead>
+        <tbody data-rows>
+          <tr data-name="accounts api" data-owner="identity" data-env="Production" data-status="Healthy"><td>Accounts API</td><td>Identity</td><td>Production</td><td><span class="badge badge-success">Healthy</span></td><td>2 min ago</td></tr>
+          <tr data-name="billing worker" data-owner="payments" data-env="Production" data-status="Degraded"><td>Billing Worker</td><td>Payments</td><td>Production</td><td><span class="badge badge-warning">Degraded</span></td><td>5 min ago</td></tr>
+          <tr data-name="catalog api" data-owner="commerce" data-env="Production" data-status="Healthy"><td>Catalog API</td><td>Commerce</td><td>Production</td><td><span class="badge badge-success">Healthy</span></td><td>4 min ago</td></tr>
+          <tr data-name="email dispatcher" data-owner="communications" data-env="Staging" data-status="Maintenance"><td>Email Dispatcher</td><td>Communications</td><td>Staging</td><td><span class="badge">Maintenance</span></td><td>1 hour ago</td></tr>
+          <tr data-name="event processor" data-owner="platform" data-env="Production" data-status="Healthy"><td>Event Processor</td><td>Platform</td><td>Production</td><td><span class="badge badge-success">Healthy</span></td><td>8 min ago</td></tr>
+          <tr data-name="identity gateway" data-owner="identity" data-env="Production" data-status="Healthy"><td>Identity Gateway</td><td>Identity</td><td>Production</td><td><span class="badge badge-success">Healthy</span></td><td>3 min ago</td></tr>
+          <tr data-name="image pipeline" data-owner="media" data-env="Development" data-status="Healthy"><td>Image Pipeline</td><td>Media</td><td>Development</td><td><span class="badge badge-success">Healthy</span></td><td>Yesterday</td></tr>
+          <tr data-name="notification api" data-owner="communications" data-env="Production" data-status="Degraded"><td>Notification API</td><td>Communications</td><td>Production</td><td><span class="badge badge-warning">Degraded</span></td><td>11 min ago</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="empty-state" data-empty hidden>No services match these filters.</p>
+    <p class="footnote" data-count aria-live="polite">Showing 8 services</p>
+  </section>
+</div>
+
+<script>
+(function () {
+  var root = document.querySelector('[data-explorer]');
+  if (!root || root.getAttribute('data-initialized') === 'true') return;
+  root.setAttribute('data-initialized', 'true');
+
+  var search = root.querySelector('[data-search]');
+  var environment = root.querySelector('[data-environment]');
+  var status = root.querySelector('[data-status]');
+  var tbody = root.querySelector('[data-rows]');
+  var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+  var count = root.querySelector('[data-count]');
+  var empty = root.querySelector('[data-empty]');
+  var sortKey = '';
+  var ascending = true;
+
+  function render() {
+    var query = search.value.toLowerCase().trim();
+    var visible = rows.filter(function (row) {
+      var matchesQuery = !query || row.getAttribute('data-name').indexOf(query) !== -1 || row.getAttribute('data-owner').indexOf(query) !== -1;
+      var matchesEnvironment = !environment.value || row.getAttribute('data-env') === environment.value;
+      var matchesStatus = !status.value || row.getAttribute('data-status') === status.value;
+      row.hidden = !(matchesQuery && matchesEnvironment && matchesStatus);
+      return !row.hidden;
+    });
+    count.textContent = 'Showing ' + visible.length + ' of ' + rows.length + ' services';
+    empty.hidden = visible.length !== 0;
+  }
+
+  [search, environment, status].forEach(function (control) {
+    control.addEventListener('input', render);
+    control.addEventListener('change', render);
+  });
+
+  Array.prototype.forEach.call(root.querySelectorAll('[data-sort]'), function (button) {
+    button.addEventListener('click', function () {
+      var key = button.getAttribute('data-sort');
+      ascending = sortKey === key ? !ascending : true;
+      sortKey = key;
+      rows.sort(function (a, b) {
+        var av = a.getAttribute('data-' + key);
+        var bv = b.getAttribute('data-' + key);
+        return (av < bv ? -1 : av > bv ? 1 : 0) * (ascending ? 1 : -1);
+      });
+      rows.forEach(function (row) { tbody.appendChild(row); });
+      render();
+    });
+  });
+  render();
+}());
+</script>

@@ -1,0 +1,32 @@
+/* Responsive behavior and print rules */
+@media (max-width: 760px) {
+  .artifact-page { padding: 22px 16px 40px; }
+  .page-header { flex-direction: column; gap: 12px; }
+  .header-actions { align-items: flex-start; }
+  .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metric-grid-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .section-grid, .section-grid-wide, .tool-grid, .comparison-grid { grid-template-columns: 1fr; }
+  .filter-row { grid-template-columns: 1fr; gap: 4px; }
+  .option-summary { min-height: 0; }
+  .slide { min-height: 60vh; padding: 5vh 2vw; }
+  .slide-columns { grid-template-columns: 1fr; }
+  .report-meta { flex-direction: column; gap: 5px; }
+}
+@media (max-width: 420px) {
+  .artifact-page { padding-right: 12px; padding-left: 12px; }
+  .metric-grid, .metric-grid-compact { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .metric-card, .card { padding: 16px; }
+  .metric-value { font-size: 1.55rem; }
+  th, td { padding: 10px 11px; }
+  .bar-row { grid-template-columns: 66px 1fr 34px; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *:before, *:after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+@media print {
+  body { background: #fff; color: #000; }
+  .artifact-page { max-width: none; padding: 0; }
+  .card { box-shadow: none; break-inside: avoid; }
+  .presentation-controls, .header-actions { display: none !important; }
+  a { color: inherit; text-decoration: none; }
+}

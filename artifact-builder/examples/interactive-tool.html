@@ -1,0 +1,74 @@
+<div class="artifact-page" data-cost-calculator>
+  <header class="page-header">
+    <div><p class="eyebrow">INTERACTIVE ESTIMATOR</p><h1>Cloud workload cost estimator</h1><p class="page-description">Explore how instance count, monthly runtime, and hourly price affect the estimated compute bill.</p></div>
+    <span class="badge">Illustrative calculator</span>
+  </header>
+
+  <div class="tool-grid">
+    <section class="card tool-inputs">
+      <h2>Workload assumptions</h2>
+      <label class="field"><span>Number of instances <strong data-instance-value>4</strong></span><input type="range" min="1" max="40" value="4" step="1" data-instances></label>
+      <label class="field"><span>Hours per month <strong data-hours-value>730</strong></span><input type="range" min="1" max="730" value="730" step="1" data-hours></label>
+      <label class="field"><span>Hourly price per instance (€)</span><input type="number" min="0" max="100" step="0.01" value="0.12" data-price></label>
+      <label class="field"><span>Additional monthly costs (€)</span><input type="number" min="0" max="100000" step="1" value="25" data-extra></label>
+      <button type="button" class="button button-secondary" data-reset>Reset assumptions</button>
+    </section>
+
+    <section class="card tool-results" aria-live="polite">
+      <p class="eyebrow">ESTIMATED MONTHLY TOTAL</p>
+      <p class="result-value" data-total>€375.40</p>
+      <p class="muted">Based on the assumptions shown on the left.</p>
+      <div class="result-breakdown">
+        <div><span>Compute</span><strong data-compute>€350.40</strong></div>
+        <div><span>Additional costs</span><strong data-extra-result>€25.00</strong></div>
+      </div>
+      <div class="callout callout-neutral"><strong>Calculation</strong><p data-formula>4 instances × 730 hours × €0.12 + €25.00</p></div>
+      <p class="footnote">This estimate excludes taxes, discounts, storage, network traffic, and provider-specific billing rules.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  var root = document.querySelector('[data-cost-calculator]');
+  if (!root || root.getAttribute('data-initialized') === 'true') return;
+  root.setAttribute('data-initialized', 'true');
+
+  var instances = root.querySelector('[data-instances]');
+  var hours = root.querySelector('[data-hours]');
+  var price = root.querySelector('[data-price]');
+  var extra = root.querySelector('[data-extra]');
+  var euro = function (value) {
+    return new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' }).format(value);
+  };
+
+  function update() {
+    var count = Math.max(1, Number(instances.value) || 0);
+    var runtime = Math.max(0, Number(hours.value) || 0);
+    var hourly = Math.max(0, Number(price.value) || 0);
+    var additional = Math.max(0, Number(extra.value) || 0);
+    var compute = count * runtime * hourly;
+    root.querySelector('[data-instance-value]').textContent = count;
+    root.querySelector('[data-hours-value]').textContent = runtime;
+    root.querySelector('[data-total]').textContent = euro(compute + additional);
+    root.querySelector('[data-compute]').textContent = euro(compute);
+    root.querySelector('[data-extra-result]').textContent = euro(additional);
+    root.querySelector('[data-formula]').textContent =
+      count + ' instances × ' + runtime + ' hours × ' + euro(hourly) + ' + ' + euro(additional);
+  }
+
+  [instances, hours, price, extra].forEach(function (input) {
+    input.addEventListener('input', update);
+    input.addEventListener('change', update);
+  });
+
+  root.querySelector('[data-reset]').addEventListener('click', function () {
+    instances.value = 4;
+    hours.value = 730;
+    price.value = 0.12;
+    extra.value = 25;
+    update();
+  });
+  update();
+}());
+</script>

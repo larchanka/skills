@@ -1,0 +1,20 @@
+/* Charts, diagrams, and data graphics */
+.chart-container { width: 100%; min-width: 0; }
+.chart-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart-grid line { stroke: var(--color-border, #dce2ea); stroke-width: 1; }
+.chart-labels { fill: var(--color-text-muted, #667085); font-family: var(--font-sans, Arial, sans-serif); font-size: 11px; }
+.chart-line { fill: none; stroke: var(--color-primary, #315efb); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.chart-area { fill: rgba(49, 94, 251, .12); stroke: none; }
+.chart-bar { fill: var(--color-primary, #315efb); }
+.chart-point { fill: var(--color-primary, #315efb); stroke: #fff; stroke-width: 2; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; color: var(--color-text-muted, #667085); font-size: var(--font-size-xs, 12px); }
+
+.flow-diagram { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px; }
+.flow-node { width: 100%; max-width: 360px; padding: 14px 18px; border: 1px solid var(--color-border, #dce2ea); border-radius: var(--radius-md, 10px); background: var(--color-surface, #fff); text-align: center; font-weight: 650; }
+.flow-connector { color: var(--color-text-muted, #667085); font-size: 1.4rem; line-height: 1; }
+.timeline { list-style: none; margin: 20px 0; padding: 0 0 0 24px; border-left: 2px solid var(--color-border, #dce2ea); }
+.timeline-item { position: relative; padding: 0 0 24px 18px; }
+.timeline-item:before { content: ""; position: absolute; left: -31px; top: 5px; width: 12px; height: 12px; border: 2px solid var(--color-primary, #315efb); border-radius: 50%; background: var(--color-surface, #fff); }
+.timeline-item time { color: var(--color-text-muted, #667085); font-size: var(--font-size-xs, 12px); font-weight: 700; }
+.timeline-item h3 { margin: 4px 0; }
+.timeline-item p { margin: 0; color: var(--color-text-muted, #667085); }
