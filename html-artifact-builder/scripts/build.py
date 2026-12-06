@@ -41,8 +41,10 @@ def concatenate_files(directory: Path, suffix: str) -> str:
 
 
 def load_data(path: Path | None) -> tuple[str, str]:
-    if path is None or not path.exists():
+    if path is None:
         return "", ""
+    if not path.exists():
+        raise FileNotFoundError(f"Required data file not found: {path}")
     raw = path.read_text(encoding="utf-8")
     parsed = json.loads(raw)  # Fail early on invalid JSON.
     compact = json.dumps(parsed, ensure_ascii=False, separators=(",", ":"))
@@ -77,6 +79,13 @@ def main() -> int:
         js = concatenate_files(PROJECT_ROOT / "templates" / "js", ".js")
         _, data_json = load_data(args.data)
 
+        # Check for unknown placeholders in the shell before substituting body/data,
+        # so literal {{...}} text inside user content or JSON does not fail the build.
+        known_tokens = {"{{TITLE}}", "{{CSS}}", "{{BODY}}", "{{JS}}", "{{DATA}}"}
+        shell_tokens = set(re.findall(r"\{\{[A-Z_]+\}\}", shell)) - known_tokens
+        if shell_tokens:
+            raise ValueError("Unresolved template placeholders: " + ", ".join(sorted(shell_tokens)))
+
         # The shell uses {{TITLE}}, {{CSS}}, {{BODY}}, and {{JS}}.
         # {{DATA}} is optional and can be placed inside a script element.
         document = shell
@@ -95,10 +104,6 @@ def main() -> int:
                 document = document.replace(marker, data_script + marker, 1)
             else:
                 document = document.replace("</body>", data_script + "\n</body>", 1)
-
-        unresolved = re.findall(r"\{\{[A-Z_]+\}\}", document)
-        if unresolved:
-            raise ValueError("Unresolved template placeholders: " + ", ".join(sorted(set(unresolved))))
 
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(document, encoding="utf-8")

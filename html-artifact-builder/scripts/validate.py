@@ -28,8 +28,16 @@ class ArtifactParser(HTMLParser):
         self.stylesheet_links: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self._inspect_tag(tag, attrs, push_stack=True)
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self._inspect_tag(tag, attrs, push_stack=False)
+
+    def _inspect_tag(
+        self, tag: str, attrs: list[tuple[str, str | None]], *, push_stack: bool
+    ) -> None:
         attrs_dict = dict(attrs)
-        if tag not in self.VOID_TAGS:
+        if push_stack and tag not in self.VOID_TAGS:
             self.stack.append(tag)
 
         element_id = attrs_dict.get("id")
@@ -44,19 +52,30 @@ class ArtifactParser(HTMLParser):
             else:
                 self.inline_scripts += 1
 
-        if tag == "link" and attrs_dict.get("rel", "").lower() == "stylesheet":
+        if tag == "link":
+            rel = (attrs_dict.get("rel") or "").lower()
             href = attrs_dict.get("href")
             if href:
-                self.stylesheet_links.append(href)
-                self._check_external(href)
+                if "stylesheet" in rel.split():
+                    self.stylesheet_links.append(href)
+                if rel in ("stylesheet", "preload", "modulepreload", "prefetch", "icon", "shortcut icon", "apple-touch-icon", "manifest") or "stylesheet" in rel.split():
+                    self._check_external(href)
 
         for attr in ("src", "poster"):
             value = attrs_dict.get(attr)
             if value and tag not in ("script",) and not value.startswith("data:"):
                 self._check_external(value)
 
-    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        pass
+        srcset = attrs_dict.get("srcset")
+        if srcset:
+            for candidate in srcset.split(","):
+                url = candidate.strip().split()[0] if candidate.strip() else ""
+                if url and not url.startswith("data:"):
+                    self._check_external(url)
+
+        style = attrs_dict.get("style")
+        if style:
+            self._check_css_external(style)
 
     def handle_endtag(self, tag: str) -> None:
         if tag in self.VOID_TAGS:
@@ -79,9 +98,19 @@ class ArtifactParser(HTMLParser):
         else:
             self.errors.append(f"Unexpected closing tag </{tag}>")
 
+    def handle_data(self, data: str) -> None:
+        if self.stack and self.stack[-1] == "style":
+            self._check_css_external(data)
+
     def _check_external(self, value: str) -> None:
         if re.match(r"^(https?:)?//", value, re.I):
             self.external_assets.append(value)
+
+    def _check_css_external(self, css_text: str) -> None:
+        for match in re.finditer(r"url\(\s*['\"]?([^)'\"\s]+)['\"]?\s*\)", css_text, re.I):
+            self._check_external(match.group(1))
+        for match in re.finditer(r"@import\s+['\"]([^'\"]+)['\"]", css_text, re.I):
+            self._check_external(match.group(1))
 
 
 def main() -> int:
@@ -109,7 +138,10 @@ def main() -> int:
     if duplicate_ids:
         errors.append("Duplicate IDs: " + ", ".join(duplicate_ids))
 
-    if re.search(r"\{\{[A-Z_]+\}\}", source):
+    if re.search(
+        r"\{\{(?:TITLE|CSS|BODY|JS|DATA|EYEBROW|PAGE_TITLE|PAGE_DESCRIPTION|FOOTER_TEXT)\}\}",
+        source,
+    ):
         errors.append("Unresolved template placeholders remain in the document.")
 
     if not re.search(r"<!doctype\s+html", source, re.I):

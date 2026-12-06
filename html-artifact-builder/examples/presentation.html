@@ -4,14 +4,14 @@
     <span class="slide-counter" data-slide-counter>1 / 4</span>
   </div>
 
-  <section class="slide is-active" data-slide>
+  <section class="slide" data-presentation-slide>
     <p class="eyebrow">A PRACTICAL GUIDE</p>
     <h1>Designing reliable AI-assisted workflows</h1>
     <p class="slide-lead">How to move from impressive demos to systems that behave predictably in production.</p>
     <p class="slide-note">Engineering meetup · December 2026</p>
   </section>
 
-  <section class="slide" data-slide hidden>
+  <section class="slide" data-presentation-slide hidden>
     <p class="eyebrow">01 / THE PROBLEM</p>
     <h2>A good answer is not the same as a reliable system</h2>
     <div class="slide-columns">
@@ -21,7 +21,7 @@
     </div>
   </section>
 
-  <section class="slide" data-slide hidden>
+  <section class="slide" data-presentation-slide hidden>
     <p class="eyebrow">02 / THE METHOD</p>
     <h2>Build reliability in layers</h2>
     <ol class="step-list">
@@ -32,7 +32,7 @@
     </ol>
   </section>
 
-  <section class="slide" data-slide hidden>
+  <section class="slide" data-presentation-slide hidden>
     <p class="eyebrow">03 / TAKEAWAY</p>
     <h2>Make failure visible, bounded, and recoverable</h2>
     <p class="slide-lead">Production readiness comes from the system around the model: its constraints, observability, evaluations, and recovery paths.</p>
@@ -45,40 +45,3 @@
     <button type="button" class="button button-primary" data-next>Next</button>
   </nav>
 </div>
-
-<script>
-(function () {
-  var root = document.querySelector('[data-presentation]');
-  if (!root || root.getAttribute('data-initialized') === 'true') return;
-  root.setAttribute('data-initialized', 'true');
-
-  var slides = Array.prototype.slice.call(root.querySelectorAll('[data-slide]'));
-  var current = 0;
-  var counter = root.querySelector('[data-slide-counter]');
-  var progress = root.querySelector('[data-progress]');
-  var previous = root.querySelector('[data-prev]');
-  var next = root.querySelector('[data-next]');
-
-  function show(index) {
-    current = Math.max(0, Math.min(index, slides.length - 1));
-    slides.forEach(function (slide, i) {
-      var active = i === current;
-      slide.hidden = !active;
-      slide.classList.toggle('is-active', active);
-    });
-    counter.textContent = (current + 1) + ' / ' + slides.length;
-    progress.style.width = (((current + 1) / slides.length) * 100) + '%';
-    previous.disabled = current === 0;
-    next.disabled = current === slides.length - 1;
-  }
-
-  previous.addEventListener('click', function () { show(current - 1); });
-  next.addEventListener('click', function () { show(current + 1); });
-  root.addEventListener('keydown', function (event) {
-    if (event.key === 'ArrowRight') show(current + 1);
-    if (event.key === 'ArrowLeft') show(current - 1);
-  });
-  root.setAttribute('tabindex', '0');
-  show(0);
-}());
-</script>

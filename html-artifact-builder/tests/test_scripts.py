@@ -218,6 +218,17 @@ class BuildCliTestCase(unittest.TestCase):
         code = self.run_build("--data", str(self.data), expect_failure=True)
         self.assertEqual(code, 1)
 
+    def test_build_fails_on_missing_data_file(self):
+        missing = self.tmp_path / "missing.json"
+        code = self.run_build("--data", str(missing), expect_failure=True)
+        self.assertEqual(code, 1)
+
+    def test_build_preserves_mustache_syntax_in_body(self):
+        self.body.write_text("<p>Use {{API_KEY}} in headers.</p>", encoding="utf-8")
+        self.run_build()
+        html = self.output.read_text(encoding="utf-8")
+        self.assertIn("{{API_KEY}}", html)
+
 class ValidateParserTestCase(unittest.TestCase):
     """Tests for validate.py HTML parser internals."""
 
@@ -248,6 +259,30 @@ class ValidateParserTestCase(unittest.TestCase):
     def test_void_tags_do_not_require_closing(self):
         parser = self.feed('<p><img src="x.png"><br></p>')
         self.assertEqual(parser.errors, [])
+
+    def test_self_closing_tags_are_inspected(self):
+        parser = self.feed(
+            '<div id="dup" /><img src="https://cdn.example.com/a.png" />'
+            '<link rel="stylesheet" href="https://cdn.example.com/a.css" />'
+            '<div id="dup"></div>'
+        )
+        self.assertEqual(parser.ids, ["dup", "dup"])
+        self.assertIn("https://cdn.example.com/a.png", parser.external_assets)
+        self.assertIn("https://cdn.example.com/a.css", parser.external_assets)
+
+    def test_valueless_link_rel_does_not_crash(self):
+        parser = self.feed('<link rel href="local.css">')
+        self.assertEqual(parser.errors, [])
+
+    def test_external_css_and_srcset_are_flagged(self):
+        parser = self.feed(
+            '<style>@import "https://cdn.example.com/a.css"; '
+            'body { background: url(https://cdn.example.com/bg.png); }</style>'
+            '<img srcset="https://cdn.example.com/1x.png 1x, local.png 2x">'
+        )
+        self.assertIn("https://cdn.example.com/a.css", parser.external_assets)
+        self.assertIn("https://cdn.example.com/bg.png", parser.external_assets)
+        self.assertIn("https://cdn.example.com/1x.png", parser.external_assets)
         self.assertEqual(parser.stack, [])
 
     def test_duplicate_ids_are_collected(self):

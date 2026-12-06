@@ -51,7 +51,10 @@ tbody tr:hover { background: #f8faff; }
 .button-secondary:hover { background: var(--color-surface-muted, #f0f3f7); }
 
 .distribution-list { display: flex; flex-direction: column; gap: 16px; }
+.distribution-item { display: flex; flex-direction: column; }
 .distribution-label { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: var(--font-size-sm, 14px); }
+.pros li::marker { color: var(--color-success, #16a34a); }
+.cons li::marker { color: var(--color-danger, #dc2626); }
 .progress-track, .bar-track { height: 9px; overflow: hidden; border-radius: var(--radius-pill, 999px); background: #e9edf3; }
 .progress-fill, .bar-fill { display: block; height: 100%; border-radius: inherit; background: var(--color-primary, #315efb); }
 .bar-comparison { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }

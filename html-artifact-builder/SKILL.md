@@ -21,7 +21,7 @@ The output must be a complete standalone HTML file that works locally in a brows
 6. Build the final HTML file, passing the input and output paths explicitly:
 
    ```bash
-   python <skill-dir>/scripts/build.py \
+   python3 <skill-dir>/scripts/build.py \
      --body <project>/artifact/body.html \
      --output <project>/artifact/report.html \
      --title "Report title"
@@ -33,7 +33,7 @@ The output must be a complete standalone HTML file that works locally in a brows
 7. Validate the generated artifact:
 
    ```bash
-   python <skill-dir>/scripts/validate.py <project>/artifact/report.html
+   python3 <skill-dir>/scripts/validate.py <project>/artifact/report.html
    ```
 
 8. Fix any errors and rebuild before delivering the result.
@@ -44,6 +44,7 @@ Do not modify the framework templates unless the user explicitly asks to change 
 
 Read only the documentation relevant to the current task.
 
+- `components/tokens.md` — design tokens, colors, spacing, typography scales
 - `components/layout.md` — page layouts, grids, sections, containers
 - `components/typography.md` — headings, text, labels, emphasis
 - `components/metrics.md` — KPI cards, statistics, progress indicators
@@ -102,7 +103,7 @@ Use examples from `examples/` as visual and structural references when appropria
 ## Project structure
 
 ```text
-artifact-builder/
+html-artifact-builder/
 ├── SKILL.md
 ├── templates/       # Framework shell, CSS, and JavaScript
 ├── components/      # Agent-facing component documentation

@@ -7,6 +7,7 @@
 .accordion { padding: 14px 0; border-bottom: 1px solid var(--color-border, #dce2ea); }
 .accordion summary { cursor: pointer; font-weight: 700; }
 .accordion p { color: var(--color-text-muted, #667085); }
+.tool-inputs { display: flex; flex-direction: column; gap: 12px; }
 .tool-results { background: #f8faff; }
 .result-value { margin: 8px 0; font-size: clamp(2.2rem, 6vw, 3.2rem); line-height: 1.1; font-weight: 800; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .result-breakdown { margin: 24px 0; border-top: 1px solid var(--color-border, #dce2ea); }
