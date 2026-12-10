@@ -4,7 +4,7 @@
 import json
 import os
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from pathlib import Path
 
 # Add project root to sys.path if needed
@@ -21,6 +21,7 @@ from scripts.common import (
     get_account_aliases,
     get_configured_accounts,
     clear_account_cache,
+    create_draft_reply,
 )
 
 
@@ -408,6 +409,99 @@ class TestCleanEmailBody(unittest.TestCase):
         cleaned = clean_email_body(raw)
         expected = "Please ensure all confidential project keys are stored in Vault."
         self.assertEqual(cleaned, expected)
+
+
+class TestCreateDraftReply(unittest.TestCase):
+    """Tests for shared create_draft_reply helper in scripts.common."""
+
+    def test_create_draft_reply_empty_body_raises(self):
+        with self.assertRaises(ValueError) as ctx:
+            create_draft_reply("msg1", body="", body_file=None)
+        self.assertIn("cannot be empty", str(ctx.exception))
+
+    def test_create_draft_reply_dry_run(self):
+        mock_gog = MagicMock()
+        res = create_draft_reply(
+            "msg1",
+            body="Thank you for your email.",
+            dry_run=True,
+            to="boss@corp.com",
+            subject="Re: Update",
+            gog_runner=mock_gog,
+        )
+        mock_gog.assert_not_called()
+        self.assertTrue(res["dry_run"])
+        self.assertEqual(res["status"], "simulated")
+        self.assertEqual(res["message_id"], "msg1")
+
+    def test_create_draft_reply_with_string_body(self):
+        mock_gog = MagicMock(return_value=(0, {"id": "draft_abc123"}, "{}", ""))
+        res = create_draft_reply(
+            "msg10",
+            body="I will attend.",
+            to="alice@test.com",
+            subject="Re: Sync",
+            account="work_account",
+            gog_runner=mock_gog,
+        )
+        self.assertFalse(res["dry_run"])
+        self.assertEqual(res["draft_id"], "draft_abc123")
+        self.assertEqual(res["status"], "created")
+
+        mock_gog.assert_called_once()
+        cmd = mock_gog.call_args[0][0]
+        self.assertEqual(cmd[:3], ["gmail", "drafts", "create"])
+        self.assertIn("--reply-to-message-id=msg10", cmd)
+        self.assertIn("--to=alice@test.com", cmd)
+        self.assertIn("--subject=Re: Sync", cmd)
+        self.assertTrue(any(arg.startswith("--body-file=") for arg in cmd))
+
+    def test_create_draft_reply_reply_all_fetches_missing_headers(self):
+        mock_gog = MagicMock(
+            side_effect=[
+                (
+                    0,
+                    {
+                        "payload": {
+                            "headers": [
+                                {"name": "From", "value": "alice@test.com"},
+                                {"name": "Reply-To", "value": "reply@test.com"},
+                                {"name": "Cc", "value": "team@test.com"},
+                                {"name": "Subject", "value": "Sync"},
+                            ]
+                        }
+                    },
+                    "{}",
+                    "",
+                ),
+                (0, {"id": "draft_xyz"}, "{}", ""),
+            ]
+        )
+        res = create_draft_reply(
+            "msg10",
+            body="Noted.",
+            reply_all=True,
+            gog_runner=mock_gog,
+        )
+        self.assertTrue(res["reply_all"])
+        self.assertEqual(res["draft_id"], "draft_xyz")
+        self.assertEqual(mock_gog.call_count, 2)
+        create_cmd = mock_gog.call_args_list[1][0][0]
+        self.assertIn("--to=reply@test.com", create_cmd)
+        self.assertIn("--cc=team@test.com", create_cmd)
+        self.assertIn("--subject=Re: Sync", create_cmd)
+
+    def test_create_draft_reply_error_raises(self):
+        mock_gog = MagicMock(return_value=(1, None, "", "Draft failed"))
+        with self.assertRaises(RuntimeError) as ctx:
+            create_draft_reply(
+                "msg10",
+                body="Noted.",
+                to="alice@test.com",
+                subject="Re: Sync",
+                gog_runner=mock_gog,
+            )
+        self.assertIn("Draft failed", str(ctx.exception))
 
 
 if __name__ == "__main__":
