@@ -46,7 +46,7 @@ flowchart TD
     C -- Yes --> E["Step 2 & 3: Delegate to Sub-Agents<br/>invoke_subagent for each thread"]
     E --> F["Sub-Agent: Read Thread<br/>(scripts/read_email.py)"]
     F --> G["Sub-Agent: Classify<br/>(references/classification_rules.md)"]
-    G --> H["Sub-Agent: Apply Actions & Drafts<br/>(apply_triage.py / draft_reply.py)"]
+    G --> H["Sub-Agent: Apply Actions & Drafts<br/>(scripts/apply_triage.py)"]
     H --> I["Sub-Agent: Return Thread Summary"]
     I --> J["Step 4: Master Triage Report<br/>Synthesize Table for User"]
 ```
@@ -60,6 +60,17 @@ If specific query or limit is required:
 ```bash
 python3 ./scripts/scan_inbox.py --query "is:unread in:inbox" --max 15 --json
 ```
+
+`scan_inbox.py --json` returns a structured envelope:
+```json
+{
+  "accounts_checked": ["work_account", "personal_account"],
+  "per_account_counts": {"work_account": 3, "personal_account": 0},
+  "errors": {},
+  "threads": [...]
+}
+```
+Use `accounts_checked`, `per_account_counts`, and `errors` to verify which accounts were scanned, which are at Inbox Zero, and whether any account failed. Each item in `threads` includes `"account"` so sub-agents know which account owns the thread.
 
 ### Step 2: Delegate Each Thread to an Isolated Sub-Agent
 For each thread discovered, launch an independent sub-agent using `invoke_subagent`:
@@ -89,13 +100,11 @@ Each sub-agent runs the following sequence:
      python3 ./scripts/apply_triage.py <thread_id> --account <account> --mark-read --archive
      ```
    - For `NEEDS_ATTENTION`:
+     Apply labels and (if an immediate response is helpful) create a draft reply in a **single command** (never auto-send!):
      ```bash
-     python3 ./scripts/apply_triage.py <thread_id> --account <account> --add-label "Triage/Action-Needed"
+     python3 ./scripts/apply_triage.py <thread_id> --account <account> --add-label "Triage/Action-Needed" --draft-body "Proposed draft text..." --reply-message-id <message_id>
      ```
-     If an immediate response is helpful, draft a proposed reply (never auto-send!):
-     ```bash
-     python3 ./scripts/draft_reply.py <message_id> --account <account> --body "Proposed draft text..."
-     ```
+     *(If no draft is needed, omit `--draft-body` and `--reply-message-id`. Missing non-system labels in `--add-label` are auto-created unless `--dry-run` is set.)*
 5. **Return Structured Summary**: Communicate the result back to the orchestrator.
 
 ### Step 4: Synthesize Master Triage Report
@@ -130,10 +139,12 @@ Steps to execute:
 2. Review classification rules:
    Read `references/classification_rules.md` and `references/actions_policy.md`.
 3. Categorize into SPAM, REGULAR, or NEEDS_ATTENTION.
-4. Execute corresponding action using `./scripts/apply_triage.py` (pass `--account {{ACCOUNT}}`).
-5. If NEEDS_ATTENTION and a reply is expected, draft a professional response using:
-   python3 ./scripts/draft_reply.py <message_id> --account {{ACCOUNT}} --body "<draft_text>"
-6. Send your final report back to the orchestrator with:
+4. Execute corresponding action (and draft reply if `NEEDS_ATTENTION` and a reply is expected) in a single call to `./scripts/apply_triage.py` (pass `--account {{ACCOUNT}}`):
+   - `SPAM`: `python3 ./scripts/apply_triage.py {{THREAD_ID}} --account {{ACCOUNT}} --trash`
+   - `REGULAR`: `python3 ./scripts/apply_triage.py {{THREAD_ID}} --account {{ACCOUNT}} --mark-read --archive`
+   - `NEEDS_ATTENTION` (with draft):
+     `python3 ./scripts/apply_triage.py {{THREAD_ID}} --account {{ACCOUNT}} --add-label "Triage/Action-Needed" --draft-body "<draft_text>" --reply-message-id <message_id>`
+5. Send your final report back to the orchestrator with:
    - Account
    - Thread ID
    - Sender & Subject
@@ -149,13 +160,14 @@ Steps to execute:
 All scripts support `-h` / `--help` and reside in `./scripts/`.
 
 ### 1. `scan_inbox.py`
-Scans Gmail inboxes for matching threads across all accounts or a designated account.
+Scans Gmail inboxes for matching threads across all accounts or a designated account. Returns `accounts_checked`, `per_account_counts`, `errors`, and `threads` in JSON mode.
 
 | Flag | Short | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `--query` | `-q` | `is:unread in:inbox` | Gmail search query |
 | `--max` | `-m` | `10` | Maximum number of threads per account |
 | `--account` | `-a` | All accounts | Specific account alias/email (omit to scan all) |
+| `--all-accounts` | | `False` | Scan all configured accounts (default when `--account` is omitted) |
 | `--json` | `-j` | `False` | Structured JSON output |
 
 ### 2. `read_email.py`
@@ -168,43 +180,28 @@ Reads and decodes an entire email thread, stripping HTML noise, tracking pixels,
 | `--json` | `-j` | `False` | Structured JSON output |
 
 ### 3. `apply_triage.py`
-Applies label modifications, read status, archiving, or trashing to one or more threads.
+Unified mutation script for thread triage (labels, read status, archiving, trashing, deletion), draft reply creation, and label inspection/setup.
 
 | Flag | Short | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `thread_ids` | | *(Required)* | One or more thread IDs |
-| `--mark-read` | `-r` | `False` | Remove `UNREAD` label |
+| `thread_ids` | | `[]` | One or more thread IDs (optional when using `--list-labels`, `--setup-labels`, or standalone draft creation) |
+| `--list-labels` | | `False` | List all labels for `--account` (or all configured accounts if omitted) |
+| `--setup-labels` | | `False` | Ensure `Triage/Action-Needed`, `Triage/Waiting`, `Triage/FYI` exist for `--account` (or all accounts) |
+| `--mark-read` | | `False` | Remove `UNREAD` label |
 | `--archive` | | `False` | Remove `INBOX` label |
-| `--trash` | `-t` | `False` | Move thread to Gmail Trash (safe deletion) |
+| `--trash` | | `False` | Move thread to Gmail Trash (safe deletion) |
 | `--delete` | | `False` | Permanently delete thread (requires `--force`) |
-| `--force` | `-f` | `False` | Confirmation required for permanent deletion |
-| `--add-label` | | `None` | One or more labels to add |
-| `--remove-label` | | `None` | One or more labels to remove |
-| `--dry-run` | `-n` | `False` | Simulate action without modifying Gmail |
-| `--account` | `-a` | Default account | Specific account alias or email |
-| `--json` | `-j` | `False` | Structured JSON output |
-
-### 4. `draft_reply.py`
-Safely creates a draft reply in Gmail (never sends automatically).
-
-| Flag | Short | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `message_id` | | *(Required)* | Message ID to reply to |
-| `--body` | `-b` | `None` | Reply text content |
-| `--body-file` | `-F` | `None` | File path containing reply text |
-| `--reply-all` | `-R` | `False` | Reply to all recipients |
-| `--dry-run` | `-n` | `False` | Preview draft without creating in Gmail |
-| `--account` | `-a` | Default account | Specific account alias or email |
-| `--json` | `-j` | `False` | Structured JSON output |
-
-### 5. `manage_labels.py`
-Inspects existing labels and sets up standard triage labels idempotently.
-
-| Flag | Short | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `--list` | `-l` | `False` | List all labels in the mailbox (default action) |
-| `--setup` | `-s` | `False` | Ensure `Triage/Action-Needed`, `Triage/Waiting`, `Triage/FYI` exist |
-| `--dry-run` | `-n` | `False` | Simulate setup without creating labels |
+| `--force` | `-y` | `False` | Confirmation required for permanent deletion |
+| `--add-label` | | `None` | Label(s) to add (auto-creates missing non-system labels unless `--dry-run`) |
+| `--remove-label` | | `None` | Label(s) to remove |
+| `--draft-body` | | `None` | Draft reply body string (requires `--reply-message-id`) |
+| `--draft-file` | | `None` | File path containing draft reply body (requires `--reply-message-id`) |
+| `--reply-message-id` | | `None` | Gmail message ID to reply to when creating a draft |
+| `--reply-all` | | `False` | Reply to all original recipients in the draft |
+| `--to` | | `None` | Optional override recipient email address for the draft |
+| `--cc` | | `None` | Optional override CC email address for the draft |
+| `--subject` | | `None` | Optional override subject line for the draft |
+| `--dry-run` | `-n` | `False` | Simulate action and/or draft without modifying Gmail |
 | `--account` | `-a` | Default account | Specific account alias or email |
 | `--json` | `-j` | `False` | Structured JSON output |
 
@@ -212,7 +209,7 @@ Inspects existing labels and sets up standard triage labels idempotently.
 
 ## Safety Guarantees & Policies
 
-1. **No Accidental Send**: There is no script to send emails. Only draft creation (`draft_reply.py`) is provided.
+1. **No Accidental Send**: There is no script to send emails. Only draft creation (`apply_triage.py --draft-body` / `--draft-file`) is provided.
 2. **Safe Deletion**: Unwanted or spam messages are moved to Trash via `--trash`. Permanent deletion (`--delete`) requires explicit `--force`.
 3. **Simulation via Dry-Run**: All mutating scripts support `--dry-run` (`-n`) to preview actions safely.
 4. **Clean Content Extraction**: Text extraction strips tracking web bugs (1x1 pixels), CSS styling, script tags, and disclaimers, protecting token context from inflation.

@@ -9,13 +9,13 @@ This document defines the execution rules, CLI command patterns, draft generatio
 All automated and sub-agent triage operations must strictly adhere to the following four non-negotiable safety rules:
 
 1. **NO AUTO-SEND**:  
-   Under no circumstances may an automated script or agent send an email directly (`gog gmail send` or sending a draft). The system only creates **Drafts** (`draft_reply.py`). The human user remains the sole sender of outbound communication.
+   Under no circumstances may an automated script or agent send an email directly (`gog gmail send` or sending a draft). The system only creates **Drafts** (`apply_triage.py --draft-body` / `--draft-file`). The human user remains the sole sender of outbound communication.
 
 2. **SAFE DELETION VIA TRASH**:  
    Unsolicited marketing, spam, and cold outreach are marked as read and moved to Gmail **Trash** (`--trash`, which attaches the system `TRASH` label). They are **never permanently deleted** (`--delete`) unless the user explicitly requests a permanent purge with `--force`. Gmail Trash provides a 30-day safety net to recover any false-positive classifications.
 
 3. **DRY-RUN SUPPORT**:  
-   Every state-altering script (`apply_triage.py`, `draft_reply.py`) must support the `--dry-run` flag. In dry-run mode, the script computes and prints planned actions without executing any API calls or altering mailbox state.
+   Every state-altering operation in `apply_triage.py` must support the `--dry-run` flag. In dry-run mode, the script computes and prints planned actions without executing any API calls or altering mailbox state.
 
 4. **EXPLICIT ACCOUNT RESOLUTION**:  
    All CLI operations resolve and pass the targeted account explicitly via `-a <account>` or `--account <account>`. Supported accounts:
@@ -31,7 +31,7 @@ All automated and sub-agent triage operations must strictly adhere to the follow
 |:---|:---|:---|:---|:---|
 | **`SPAM`** | Move to Trash | Mark Read (`-UNREAD`), Remove Inbox (`-INBOX`), Add Trash (`+TRASH`) | System `TRASH` | `python3 email-triage/scripts/apply_triage.py <thread_id> --mark-read --trash -a <account>` |
 | **`REGULAR`** | Archive | Mark Read (`-UNREAD`), Remove Inbox (`-INBOX`) | Optional: `Triage/FYI` | `python3 email-triage/scripts/apply_triage.py <thread_id> --mark-read --archive -a <account>` |
-| **`NEEDS_ATTENTION`** | Draft Reply & Flag | Mark Read (`-UNREAD`), Keep in or Archive from Inbox per user preference | `Triage/Needs-Reply` | `python3 email-triage/scripts/draft_reply.py <message_id> --body "..." -a <account>`<br>`python3 email-triage/scripts/apply_triage.py <thread_id> --mark-read --add-label "Triage/Needs-Reply" -a <account>` |
+| **`NEEDS_ATTENTION`** | Draft Reply & Flag | Mark Read (`-UNREAD`), Keep in or Archive from Inbox per user preference | `Triage/Needs-Reply` | `python3 email-triage/scripts/apply_triage.py <thread_id> --mark-read --add-label "Triage/Needs-Reply" --draft-body "..." --reply-message-id <message_id> -a <account>` |
 
 ---
 
@@ -66,15 +66,11 @@ When an email is classified as `REGULAR`:
 When an email is classified as `NEEDS_ATTENTION`:
 1. Extract the latest incoming message ID from the thread.
 2. Formulate a polite, factual, context-aware draft reply (see Section 4).
-3. Generate the draft reply in Gmail:
+3. Generate the draft reply and update thread status/label in a single command:
    ```bash
-   python3 email-triage/scripts/draft_reply.py <message_id> --body "<draft_text>" -a <account>
+   python3 email-triage/scripts/apply_triage.py <thread_id> --mark-read --add-label "Triage/Needs-Reply" --draft-body "<draft_text>" --reply-message-id <message_id> -a <account>
    ```
-4. Update thread status and apply label:
-   ```bash
-   python3 email-triage/scripts/apply_triage.py <thread_id> --mark-read --add-label "Triage/Needs-Reply" -a <account>
-   ```
-5. Report output:
+4. Report output:
    - Summarize the incoming request clearly.
    - Note action: "Created draft reply and applied label `Triage/Needs-Reply`."
    - Proposed next user action: "Review and send draft reply in Gmail: Draft `<draft_id>`."

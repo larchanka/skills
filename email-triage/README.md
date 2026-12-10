@@ -29,9 +29,7 @@ email-triage/
 │   ├── common.py                    # Shared gog execution, account resolver, HTML cleaner
 │   ├── scan_inbox.py                # Multi-account inbox scanner
 │   ├── read_email.py                # Thread parser, body decoder, attachment extractor
-│   ├── apply_triage.py              # Labeling, read status, archiving, trashing
-│   ├── draft_reply.py               # Safe draft reply creator
-│   └── manage_labels.py             # Label inspection & setup
+│   └── apply_triage.py              # Labeling, status, archiving, trashing, drafts, label setup
 └── tests/
     ├── test_common.py               # Unit tests for common utilities & account resolver
     └── test_scripts.py              # Unit tests for all operational scripts
@@ -57,16 +55,16 @@ email-triage/
 ## Quick Start & CLI Usage
 
 ### 1. Set Up Standard Triage Labels
-Ensure your mailbox has the necessary triage labels (`Triage/Action-Needed`, `Triage/Waiting`, `Triage/FYI`):
+Ensure your mailbox(es) have the necessary triage labels (`Triage/Action-Needed`, `Triage/Waiting`, `Triage/FYI`):
 ```bash
-# Preview label setup
-python3 email-triage/scripts/manage_labels.py --setup --dry-run
+# Preview label setup across all configured accounts (or pass -a <account>)
+python3 email-triage/scripts/apply_triage.py --setup-labels --dry-run
 
-# Create labels
-python3 email-triage/scripts/manage_labels.py --setup
+# Create labels across all configured accounts
+python3 email-triage/scripts/apply_triage.py --setup-labels
 
 # List existing labels
-python3 email-triage/scripts/manage_labels.py --list
+python3 email-triage/scripts/apply_triage.py --list-labels
 ```
 
 ### 2. Scan Inboxes
@@ -107,21 +105,21 @@ python3 email-triage/scripts/apply_triage.py <thread_id> --mark-read --archive
 # Move spam/unwanted emails to Trash (safe deletion)
 python3 email-triage/scripts/apply_triage.py <thread_id> --trash
 
-# Add custom triage label
+# Add custom triage label (auto-creates missing labels unless --dry-run)
 python3 email-triage/scripts/apply_triage.py <thread_id> --add-label "Triage/Action-Needed"
 ```
 
-### 5. Create a Draft Reply
-Draft a response to a thread without sending:
+### 5. Create a Draft Reply (Standalone or Combined)
+Draft a response to a thread without sending — either standalone or combined with triage actions in one call:
 ```bash
-# Preview draft creation
-python3 email-triage/scripts/draft_reply.py <message_id> --body "Hi, I will review this by noon." --dry-run
+# Preview combined label + draft creation
+python3 email-triage/scripts/apply_triage.py <thread_id> --add-label "Triage/Action-Needed" --draft-body "Hi, I will review this by noon." --reply-message-id <message_id> --dry-run
 
-# Create draft reply in Gmail
-python3 email-triage/scripts/draft_reply.py <message_id> --body "Hi, I will review this by noon."
+# Apply label and create draft reply in Gmail in one call
+python3 email-triage/scripts/apply_triage.py <thread_id> --add-label "Triage/Action-Needed" --draft-body "Hi, I will review this by noon." --reply-message-id <message_id>
 
-# Reply all using a body file
-python3 email-triage/scripts/draft_reply.py <message_id> --body-file ./reply.txt --reply-all
+# Standalone draft reply-all using a body file
+python3 email-triage/scripts/apply_triage.py --reply-message-id <message_id> --draft-file ./reply.txt --reply-all
 ```
 
 ---
@@ -133,7 +131,7 @@ Run the complete test suite:
 python3 -m unittest discover -v -s email-triage/tests
 ```
 
-All 66 tests verify:
+All 89 tests verify:
 - Account discovery and alias resolution
 - HTML and text cleaning with tracking pixel elimination
 - CLI argument parsing and error handling

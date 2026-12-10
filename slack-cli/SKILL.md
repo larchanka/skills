@@ -5,12 +5,12 @@ description: >-
   Allows reading unread messages, channels, threads, searching messages, sending
   messages, and reacting with emojis without direct CLI execution.
 metadata:
-   version: 1.1.0
+   version: 2.0.0
 ---
 
 # Slack CLI Helper Skill
 
-This skill enables the agent to safely interact with Slack workspaces using a curated suite of Python scripts.
+This skill enables the agent to safely interact with Slack workspaces using a consolidated suite of Python scripts.
 
 > [!IMPORTANT]
 > **Strict Tool Policy: No Direct Raw CLI Fallback**
@@ -26,131 +26,85 @@ This skill enables the agent to safely interact with Slack workspaces using a cu
 
 All scripts reside in `./scripts/`. Run them using `python3 <script-path> [options]`.
 
-### 1. `get_unread.py` - Check Unread Messages
-Quickly scan for channels, DMs, or threads with unread messages or mentions.
+### 1. `list_channels.py` - Discover Channels, DMs, and Unreads
+List public/private channels and DMs, or scan for unread conversations and mentions (`--unread`).
 
 ```bash
-# Human-readable summary table
-python3 ./scripts/get_unread.py
+# Check unread channels, DMs, and threads
+python3 ./scripts/list_channels.py --unread
+python3 ./scripts/list_channels.py --unread --json
 
-# Machine-readable JSON output
-python3 ./scripts/get_unread.py --json
-```
-
----
-
-### 2. `list_channels.py` - Discover Channels and DMs
-List public/private channels and conversations you have access to.
-
-```bash
-# List all channels
+# List all channels, filter by name, or filter by type
 python3 ./scripts/list_channels.py
-
-# Filter channels by name
 python3 ./scripts/list_channels.py --filter "general"
-
-# Filter by type and limit results
 python3 ./scripts/list_channels.py --types public,private --limit 20
 ```
 
 ---
 
-### 3. `read_channel.py` - Read Recent Channel or DM Messages
-Fetch recent messages from any channel, private group, or direct message conversation. Automatically formats timestamps and resolves user IDs to human-readable names and handles.
+### 2. `read_messages.py` - Read Channel/DM Messages or Threads
+Fetch recent messages from any channel, private group, or DM, or inspect an entire thread with `--thread-ts` or `--permalink`. Automatically formats timestamps and resolves user IDs.
 
 ```bash
-# Read recent messages from a channel by name
-python3 ./scripts/read_channel.py questions --limit 10
+# Read recent messages from a channel by name or ID
+python3 ./scripts/read_messages.py questions --limit 10
+python3 ./scripts/read_messages.py "#questions" --exclude-replies --json
 
-# Read by channel ID or #channel
-python3 ./scripts/read_channel.py "#questions" --limit 20
-
-# Read only top-level channel messages (exclude threaded replies)
-python3 ./scripts/read_channel.py questions --exclude-replies
-
-# Programmatic JSON extraction
-python3 ./scripts/read_channel.py questions --limit 10 --json
+# Read an entire thread by channel + timestamp or permalink
+python3 ./scripts/read_messages.py questions --thread-ts 1791446699.326619
+python3 ./scripts/read_messages.py --permalink "https://workspace.slack.com/archives/C0123/p1791446699326619"
 ```
 
 ---
 
-### 4. `read_thread.py` - Read Message Thread Replies
-Inspect an entire conversation thread, displaying the parent message and all subsequent replies chronologically.
-
-```bash
-# By channel and thread parent timestamp
-python3 ./scripts/read_thread.py questions 1791446699.326619
-
-# By Slack permalink URL
-python3 ./scripts/read_thread.py --permalink "https://workspace.slack.com/archives/C0123/p1791446699326619"
-```
-
----
-
-### 5. `search_messages.py` - Search Workspace History
-Search across messages you have access to using keywords or Slack query operators (`after:YYYY-MM-DD`, `has:link`, etc.).
-
-```bash
-# Search query across conversations
-python3 ./scripts/search_messages.py "Thinkpad"
-
-# Search in a specific channel
-python3 ./scripts/search_messages.py "deploy" --in general
-
-# Search from a specific user
-python3 ./scripts/search_messages.py --from alice --limit 10
-```
-
----
-
-### 6. `send_message.py` - Post Messages & Thread Replies
-Send a message to a channel, DM, or thread.
+### 3. `slack_action.py` - Send, Edit, React, and Mark Read
+Unified write-action script. Supports sending messages/thread replies, editing messages (`--edit`), adding/removing emoji reactions (`--react` / `--unreact`), and marking channels read (`--mark-read` / `--mark-all-read`) — individually or combined in a single command.
 
 > [!TIP]
 > Always use `--dry-run` to preview and validate the message target before posting to a shared or public channel.
 
 ```bash
-# Preview / Dry run (does not send anything)
-python3 ./scripts/send_message.py \
+# Preview / Dry run before posting
+python3 ./scripts/slack_action.py \
   --recipient "#questions" \
   --message "Hello team" \
   --dry-run
 
-# Post to a channel or user
-python3 ./scripts/send_message.py \
-  --recipient "#general" \
-  --message "Deployment completed."
-
-# Post reply in an existing thread
-python3 ./scripts/send_message.py \
-  --recipient "#questions" \
+# Reply in a thread, add a reaction, and mark the channel read in one call
+python3 ./scripts/slack_action.py \
+  --channel "#questions" \
+  --timestamp 1791446699.326619 \
   --thread-ts 1791446699.326619 \
-  --message "I found the charger!"
+  --message "I found the charger!" \
+  --react white_check_mark \
+  --mark-read
+
+# Edit an existing message
+python3 ./scripts/slack_action.py \
+  --edit \
+  --channel questions \
+  --timestamp 1791446699.326619 \
+  --message "Updated message text"
+
+# Remove a reaction or mark all unread channels read
+python3 ./scripts/slack_action.py --channel questions --timestamp 1791446699.326619 --unreact thumbsup
+python3 ./scripts/slack_action.py --mark-all-read
 ```
 
 ---
 
-### 7. `react_message.py` - Add or Remove Emoji Reactions
-React to any Slack message using emoji names (without colons).
+### 4. `search_messages.py` - Search Workspace History
+Search across messages you have access to using keywords or Slack query operators (`after:YYYY-MM-DD`, `has:link`, etc.).
 
 ```bash
-# Add a reaction
-python3 ./scripts/react_message.py \
-  --channel questions \
-  --timestamp 1791446699.326619 \
-  --emoji thumbsup
-
-# Remove a reaction
-python3 ./scripts/react_message.py \
-  --channel questions \
-  --timestamp 1791446699.326619 \
-  --emoji thumbsup \
-  --remove
+python3 ./scripts/search_messages.py "Thinkpad"
+python3 ./scripts/search_messages.py "deploy" --in general
+python3 ./scripts/search_messages.py --from alice --limit 10
 ```
 
 ---
 
-### 8. `get_user_info.py` - Look Up User Profiles
+### 5. `get_user_info.py` - Look Up User Profiles
 Retrieve user profile details, email, timezone, and account status.
 
 ```bash
@@ -160,43 +114,9 @@ python3 ./scripts/get_user_info.py user@example.com
 
 ---
 
-### 9. `edit_message.py` - Edit Existing Messages
-Replace the text of an existing message you posted.
-
-```bash
-python3 ./scripts/edit_message.py \
-  --channel questions \
-  --timestamp 1791446699.326619 \
-  --message "Updated message text"
-```
-
----
-
-### 10. `mark_read.py` - Mark Channels as Read
-Mark a specific channel or all unread channels as read.
-
-```bash
-# Mark all unread channels as read
-python3 ./scripts/mark_read.py --all
-
-# Mark a specific channel as read up to latest message
-python3 ./scripts/mark_read.py questions
-
-# Mark up to a specific timestamp
-python3 ./scripts/mark_read.py questions --ts 1791446699.326619
-```
-
----
-
 ## Agent Operational Guidelines
 
 1. **Verify Before Sending**: If instructed to post a message or announcement, run `--dry-run` first or ask the user to confirm the text and target channel.
 2. **Name Resolution**: The scripts automatically accept human-friendly names (e.g. `questions`, `#questions`, `@username`, or email addresses) as well as Slack IDs (`C049...`, `U09A...`).
 3. **Structured Data**: When you need to parse results to make follow-up decisions, append `--json` to any script.
-4. **Sequential Execution (No Agentic Loops for Chains)**: When an operation requires running multiple scripts in sequence (e.g., checking unreads then reading threads, batch posting/reacting, or checking messages and marking them read):
-   - Do **NOT** invoke individual scripts turn-by-turn across multiple agentic loop iterations.
-   - For simple sequences, chain commands using `&&` (e.g., `python3 ./scripts/read_channel.py questions --limit 5 && python3 ./scripts/mark_read.py questions`).
-   - For logic-heavy workflows (e.g., processing JSON output from `get_unread.py` across multiple channels), write a temporary runner script (Python or Bash) that executes the calls sequentially and outputs the consolidated results in a single tool call.
-
-
-
+4. **Combine Write Actions**: Use `slack_action.py` to combine reply + reaction + mark-read in a single tool call instead of running multiple sequential commands.
