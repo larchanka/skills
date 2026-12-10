@@ -53,64 +53,93 @@ def scan_inbox(
     max_results: int = 10,
     account: Optional[str] = None,
     all_accounts: bool = False,
-) -> list[dict[str, Any]]:
+) -> dict[str, Any]:
     """
     Queries Gmail threads matching `query` across one or all configured accounts.
     Default account is always queried first.
     """
     if account:
-        resolved_acc = resolve_account(account)
-        return _scan_single_account(resolved_acc, query, max_results)
+        target_accounts = [resolve_account(account)]
+    else:
+        # When account is None or all_accounts is set, query all configured accounts
+        configured = get_configured_accounts()
+        target_accounts = configured if configured else [resolve_account(None)]
 
-    # When account is None or all_accounts is set, query all configured accounts
-    configured = get_configured_accounts()
-    if not configured:
-        fallback = resolve_account(None)
-        configured = [fallback]
-
+    accounts_checked: list[str] = []
+    per_account_counts: dict[str, int] = {}
+    errors: dict[str, str] = {}
     all_threads: list[dict[str, Any]] = []
-    for acc in configured:
+    for acc in target_accounts:
+        accounts_checked.append(acc)
         try:
             threads = _scan_single_account(acc, query, max_results)
+            per_account_counts[acc] = len(threads)
             all_threads.extend(threads)
-        except Exception:
-            # Continue scanning other accounts if one encounters an error
-            pass
+        except Exception as exc:
+            errors[acc] = str(exc)
 
-    return all_threads
+    return {
+        "accounts_checked": accounts_checked,
+        "per_account_counts": per_account_counts,
+        "errors": errors,
+        "threads": all_threads,
+    }
 
 
-def format_readable_summary(threads: list[dict[str, Any]], query: str) -> str:
-    """Formats a list of threads into a human-readable summary table."""
+def _format_thread_entry(th: dict[str, Any]) -> list[str]:
+    """Formats a single thread dictionary into readable summary lines."""
+    th_id = th.get("id", "")
+    account = th.get("account", "")
+    date = th.get("date", "")
+    count = th.get("message_count", 1)
+    sender = th.get("from", "Unknown")
+    subject = th.get("subject", "(No subject)")
+    labels = ", ".join(th.get("labels", []))
+    snippet = th.get("snippet", "")
+
+    header = f"[{th_id}] {date} | {count} msg(s)"
+    if account:
+        header += f" | {account}"
+
+    entry = [header, f"  From:    {sender}", f"  Subject: {subject}"]
+    if labels:
+        entry.append(f"  Labels:  {labels}")
+    if snippet:
+        entry.append(f"  Snippet: {snippet}")
+    entry.append("-" * 80)
+    return entry
+
+
+def format_readable_summary(result: dict[str, Any], query: str) -> str:
+    """Formats scan results (accounts, errors, threads) into a human-readable summary."""
+    accounts_checked = result.get("accounts_checked", [])
+    per_account_counts = result.get("per_account_counts", {})
+    errors = result.get("errors", {})
+    threads = result.get("threads", [])
+
+    lines: list[str] = []
+    if accounts_checked:
+        account_parts = [
+            f"{acc} (error)" if acc in errors else f"{acc} ({per_account_counts.get(acc, 0)})"
+            for acc in accounts_checked
+        ]
+        lines.append(f"Accounts checked: {', '.join(account_parts)}")
+
+    if errors:
+        lines.append("Account errors:")
+        for acc, err in errors.items():
+            lines.append(f"  {acc}: {err}")
+
     if not threads:
-        return f"No threads found matching query: '{query}'"
+        lines.append(f"No threads found matching query: '{query}'")
+        return "\n".join(lines)
 
-    lines = [
+    lines.extend([
         f"Found {len(threads)} unread thread(s) matching '{query}':",
         "-" * 80,
-    ]
-
+    ])
     for th in threads:
-        th_id = th.get("id", "")
-        account = th.get("account", "")
-        date = th.get("date", "")
-        count = th.get("message_count", 1)
-        sender = th.get("from", "Unknown")
-        subject = th.get("subject", "(No subject)")
-        labels = ", ".join(th.get("labels", []))
-        snippet = th.get("snippet", "")
-
-        header = f"[{th_id}] {date} | {count} msg(s)"
-        if account:
-            header += f" | {account}"
-        lines.append(header)
-        lines.append(f"  From:    {sender}")
-        lines.append(f"  Subject: {subject}")
-        if labels:
-            lines.append(f"  Labels:  {labels}")
-        if snippet:
-            lines.append(f"  Snippet: {snippet}")
-        lines.append("-" * 80)
+        lines.extend(_format_thread_entry(th))
 
     return "\n".join(lines)
 
@@ -157,7 +186,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     """Entry point for the scan_inbox CLI command."""
     args = parse_args(argv)
     try:
-        threads = scan_inbox(
+        result = scan_inbox(
             query=args.query,
             max_results=args.max,
             account=args.account,
@@ -168,9 +197,9 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 1
 
     if args.json:
-        print(json.dumps(threads, indent=2))
+        print(json.dumps(result, indent=2))
     else:
-        print(format_readable_summary(threads, args.query))
+        print(format_readable_summary(result, args.query))
 
     return 0
 
