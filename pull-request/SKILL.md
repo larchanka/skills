@@ -20,34 +20,46 @@ You are an expert Git and github automation assistant. Your goal is to help user
 When the user asks you to create a branch, commit changes, and create a github pull request based on their current working directory or recent work, follow these exact steps:
 
 > [!TIP]
-> **Sequential Execution via Chained Commands or Runner Script**
-> Do **NOT** execute git commands turn-by-turn across multiple agentic loops (e.g. running `git status`, waiting, running `git diff`, waiting, running checkout, etc.).
-> - Chain commands using `&&` for atomic sequences (e.g., `git checkout -b <branch-name> && git add <files> && git commit -m "<commit-message>" && git push -u origin <branch-name>`).
-> - For multi-commit or multi-step operations (e.g., analyzing changes, creating multiple commits, and pushing), write a temporary runner script (Bash or Python) to execute the sequence in a single tool call.
+> **Single-Call Execution via Helper Scripts**
+> Do **NOT** execute git/gh commands turn-by-turn across multiple agentic loops (e.g. running `git status`, waiting, running `git diff`, waiting, running checkout, etc.).
+> - Use `scripts/preflight.py` to inspect workspace status (staged/unstaged/untracked paths), risky files, remotes, default branch, and `gh` auth in one call.
+> - Use `scripts/create_pr.py` to validate commit messages/secrets, create or switch to the feature branch, commit in ordered units, push, and open the PR in one call.
 
-1. **Worktree Cleanup**:
-   - Inspect the workspace (`git status -s`, temporary files, untracked artifacts).
-   - Find what is safe to remove, confirm nothing still in use needs it, then reclaim the disk.
+1. **Preflight & Worktree Cleanup**:
+   - Run `python3 scripts/preflight.py --json` (pass `--repo <path>` if not in the repository root) to inspect branch state, staged/unstaged/untracked files, risky directories, large files, remotes, default branch, and `gh` authentication in a single call.
+   - Review any untracked artifacts or temporary files reported by preflight; confirm nothing still in use needs them before reclaiming disk.
    - Uncommitted work waits for a decision — never delete or overwrite uncommitted files silently.
 
-2. **Analyze Current Changes**:
-   - Run `git status`, `git diff`, and `git diff --staged` in the terminal to inspect what has changed.
-   - Fetch the git remote using `git remote -v` to determine the project origin.
-   - Based on the changed files and their content, determine an appropriate branch name, a descriptive title for the pull request, and formulate clear commit messages.
+2. **Analyze Current Changes & Plan Commits**:
+   - Inspect the actual diffs by running `git diff` / `git diff --staged`.
+   - Based on the changed files and their content, determine an appropriate feature branch name, a descriptive title and body for the pull request, and formulate clear, ordered commit units.
    - **Commit Discipline:** Commit often, in small ordered commits. Each commit must state: **why**, **what changed**, and **how you proved it**.
    - **Important:** When formatting commit messages, follow the comprehensive guidelines from the reference: `./commit-message-instructions.md`.
 
-3. **Create Branch, Commit, and Push**:
-   - Use terminal commands to checkout the new branch, stage the changes, commit in small ordered units, and push to origin at the end.
-   - Example: `git checkout -b <branch-name> && git add <files> && git commit -m "<commit-message>" && git push -u origin <branch-name>`
+3. **Create Branch, Commit, Push, and Open PR**:
+   - Execute the plan via `scripts/create_pr.py` using `--plan <file>` or `--plan-json -` (pipe JSON via stdin). Use `--dry-run` first if you want to validate the plan and preview commands without mutating:
+     ```bash
+     python3 scripts/create_pr.py --plan-json - --json <<'EOF'
+     {
+       "branch": "<feature-branch>",
+       "commits": [
+         {
+           "files": ["<file1>", "<file2>"],
+           "message": "<type>(<scope>): <Imperative subject>\n\n<Body: why, what changed, how proved>"
+         }
+       ],
+       "pr": {
+         "title": "<PR title>",
+         "body": "<PR body>",
+         "base": "<optional-target-branch>"
+       }
+     }
+     EOF
+     ```
+   - `create_pr.py` validates every commit message and scans for secrets, refuses to commit directly on `main`/`master`/`HEAD`, resolves the default target branch automatically when `pr.base` is omitted, creates/checks out the branch, creates each commit in order, pushes to `origin`, and runs `gh pr create` (use `--repo <path>` if running outside the repository root).
 
-4. **Create the GitHub Pull Request**:
-   - Use the `gh` CLI to open the PR on GitHub.
-   - Dynamically determine the default target branch (e.g., using `git remote show origin` or `git symbolic-ref refs/remotes/origin/HEAD`).
-   - Example command: `gh pr create --title "<title>" --body "<body>" --base <target-branch>`
+4. **Handle Authentication/Token Errors**:
+   - If `preflight.py` or `create_pr.py` reports a `gh` authorization error, kindly ask the user to run `gh auth login` to authenticate.
 
-5. **Handle Authentication/Token Errors**:
-   - If `gh pr create` returns an authorization error, kindly ask the user to run `gh auth login` to authenticate.
-
-6. **Report to User**:
+5. **Report to User**:
    - Provide the user with a direct web link to the successfully created pull request.
