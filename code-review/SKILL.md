@@ -137,6 +137,23 @@ Every change needs a description that stands alone in version control history.
 
 ## Review Process
 
+### Pre-Review Triage Script
+
+Before reading individual files, run `scripts/triage_diff.py` to gather objective diff metrics in a single call:
+
+```bash
+python3 scripts/triage_diff.py --mode working --include-untracked --json
+```
+
+Supported modes and flags:
+- `--mode working|staged` — inspect working tree or staged changes (with optional `--include-untracked` in `working` mode)
+- `--base <ref>` — inspect branch diff against `<ref>...HEAD`
+- `--pr <number>` — inspect a GitHub PR via `gh pr diff`
+- `--repo <path>` — target repository path (defaults to `.`)
+- `--json` — emit machine-readable JSON
+
+The triage report surfaces change sizing (`~100` / `~300` / `~1000` line thresholds), 1,000-line file-growth boundary alerts, suppression/smell pattern hits (`@ts-ignore`, `# noqa`, `console.log(`, `TODO`, secret patterns, etc.), test-to-code ratio, and dependency manifest changes.
+
 ### Step 1: Understand the Context
 
 Before looking at code, understand the intent:
