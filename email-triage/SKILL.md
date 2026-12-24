@@ -6,7 +6,7 @@ description: >-
   thread to an isolated sub-agent for classification and state management, and
   safely creates draft replies and applies triage labels without raw CLI execution.
 metadata:
-  version: 1.1.0
+  version: 1.2.0
 ---
 
 # Email Triage Skill
@@ -87,13 +87,14 @@ Each sub-agent runs the following sequence:
    python3 ./scripts/read_email.py <thread_id> --account <account> --json
    ```
 3. **Classify**: Determine category:
-   - `SPAM`: Unsolicited bulk marketing, phishing, unprompted vendor pitches.
-   - `REGULAR`: Informational notifications, receipts, digests, low-urgency status updates.
-   - `NEEDS_ATTENTION`: Direct requests from colleagues/clients, scheduled meetings, urgent blockers.
+   - `SPAM`: Unsolicited bulk marketing, phishing, scams, unprompted vendor pitches.
+   - `DISPOSABLE`: Subscribed newsletters, digests, retail/brand promotions, sweepstakes, and generic non-personal utility/service broadcasts (e.g., general price announcements).
+   - `REGULAR`: Transactional records worth keeping for reference (order/shipping tracking, receipts, calendar acceptances, CI/CD status, work FYI).
+   - `NEEDS_ATTENTION`: Direct requests from colleagues/clients, scheduled meetings, urgent blockers, **and** personal or important notices from utilities, banks, or government (e.g., Waternet personal bills, meter readings, outages, or important account changes).
 4. **Apply Triage Action**:
-   - For `SPAM`:
+   - For `SPAM` or `DISPOSABLE`:
      ```bash
-     python3 ./scripts/apply_triage.py <thread_id> --account <account> --trash
+     python3 ./scripts/apply_triage.py <thread_id> --account <account> --mark-read --trash
      ```
    - For `REGULAR`:
      ```bash
@@ -104,7 +105,7 @@ Each sub-agent runs the following sequence:
      ```bash
      python3 ./scripts/apply_triage.py <thread_id> --account <account> --add-label "Triage/Action-Needed" --draft-body "Proposed draft text..." --reply-message-id <message_id>
      ```
-     *(If no draft is needed, omit `--draft-body` and `--reply-message-id`. Missing non-system labels in `--add-label` are auto-created unless `--dry-run` is set.)*
+     *(If no reply is needed — e.g., an important utility/bank notice or personal bill to notify the user about — omit `--draft-body` and `--reply-message-id`.)*
 5. **Return Structured Summary**: Communicate the result back to the orchestrator.
 
 ### Step 4: Synthesize Master Triage Report
@@ -113,8 +114,9 @@ Once all sub-agents finish, the orchestrator compiles and displays the **Master 
 | Account | From | Subject | Category | Action Taken | Draft Created | Web Link |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | work_account | Alice `<alice@co.com>` | Architecture Review | `NEEDS_ATTENTION` | Labeled `Triage/Action-Needed` | Yes (Draft #1) | [Open](https://mail.google.com/...) |
-| personal_account | Newsletter `<news@info.com>` | Weekly Digest | `REGULAR` | Marked read, Archived | No | [Open](https://mail.google.com/...) |
-| work_account | Spammer `<promo@junk.io>` | Boost your leads | `SPAM` | Moved to Trash | No | [Open](https://mail.google.com/...) |
+| personal_account | Order `<orders@shop.com>` | Your package is on the way | `REGULAR` | Marked read, Archived | No | [Open](https://mail.google.com/...) |
+| personal_account | Newsletter `<news@info.com>` | Weekly Digest | `DISPOSABLE` | Marked read, Moved to Trash | No | [Open](https://mail.google.com/...) |
+| work_account | Spammer `<promo@junk.io>` | Boost your leads | `SPAM` | Marked read, Moved to Trash | No | [Open](https://mail.google.com/...) |
 
 ---
 
@@ -138,12 +140,16 @@ Steps to execute:
    python3 ./scripts/read_email.py {{THREAD_ID}} --account {{ACCOUNT}} --json
 2. Review classification rules:
    Read `references/classification_rules.md` and `references/actions_policy.md`.
-3. Categorize into SPAM, REGULAR, or NEEDS_ATTENTION.
+3. Categorize into SPAM, DISPOSABLE, REGULAR, or NEEDS_ATTENTION.
+   - Newsletters, digests, store/brand promos, and generic non-personal utility/service broadcasts -> `DISPOSABLE` (Trash).
+   - Utility/bank/government emails (e.g., Waternet): inspect the full body and attachments first. If addressed specifically to the user (personal bill, meter reading, account/contract issue) or containing important information -> `NEEDS_ATTENTION` (notify user; omit draft if no reply is needed). If generic broadcast/marketing -> `DISPOSABLE` (Trash).
 4. Execute corresponding action (and draft reply if `NEEDS_ATTENTION` and a reply is expected) in a single call to `./scripts/apply_triage.py` (pass `--account {{ACCOUNT}}`):
-   - `SPAM`: `python3 ./scripts/apply_triage.py {{THREAD_ID}} --account {{ACCOUNT}} --trash`
+   - `SPAM` or `DISPOSABLE`: `python3 ./scripts/apply_triage.py {{THREAD_ID}} --account {{ACCOUNT}} --mark-read --trash`
    - `REGULAR`: `python3 ./scripts/apply_triage.py {{THREAD_ID}} --account {{ACCOUNT}} --mark-read --archive`
    - `NEEDS_ATTENTION` (with draft):
      `python3 ./scripts/apply_triage.py {{THREAD_ID}} --account {{ACCOUNT}} --add-label "Triage/Action-Needed" --draft-body "<draft_text>" --reply-message-id <message_id>`
+   - `NEEDS_ATTENTION` (notify only, no reply needed):
+     `python3 ./scripts/apply_triage.py {{THREAD_ID}} --account {{ACCOUNT}} --add-label "Triage/Action-Needed"`
 5. Send your final report back to the orchestrator with:
    - Account
    - Thread ID

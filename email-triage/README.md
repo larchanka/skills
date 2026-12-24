@@ -23,7 +23,7 @@ email-triage/
 ├── SKILL.md                          # Agent instruction file & orchestrator protocol
 ├── README.md                         # Human-readable documentation & guide
 ├── references/
-│   ├── classification_rules.md      # Rules for SPAM, REGULAR, and NEEDS_ATTENTION
+│   ├── classification_rules.md      # Rules for SPAM, DISPOSABLE, REGULAR, and NEEDS_ATTENTION
 │   └── actions_policy.md            # Action decision matrix & safety rules
 ├── scripts/
 │   ├── common.py                    # Shared gog execution, account resolver, HTML cleaner

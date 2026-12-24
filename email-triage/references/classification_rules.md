@@ -6,10 +6,11 @@ This document defines the classification criteria, indicators, heuristics, edge 
 
 ## 1. Classification Overview & Decision Hierarchy
 
-Incoming emails are evaluated against three distinct categories:
-1. **`SPAM`**: Unsolicited commercial outreach, bulk marketing, recruitment blasts, scams, or phishing attempts.
-2. **`REGULAR`**: Informational updates, automated system alerts, subscribed newsletters, transactional receipts, and FYI notifications where no reply or user intervention is required.
-3. **`NEEDS_ATTENTION`**: Direct human communications, action items, approvals, interview scorecards, questions directed to the user, and deadline-sensitive requests.
+Incoming emails are evaluated against four distinct categories:
+1. **`SPAM`**: Unsolicited commercial outreach, cold sales/recruitment blasts, scams, or phishing attempts.
+2. **`DISPOSABLE`**: Subscribed newsletters, digests, retail/e-commerce promotions, sweepstakes, and generic non-personal broadcasts from utilities or services (to be moved to Trash).
+3. **`REGULAR`**: Legitimate transactional records worth keeping for future reference (order/shipping tracking, paid receipts, calendar acceptances, CI/CD status, work FYI).
+4. **`NEEDS_ATTENTION`**: Direct human communications, action items, approvals, interview scorecards, questions directed to the user, deadline-sensitive requests, and **personal or important notices** from utilities, banks, or government services (e.g., Waternet).
 
 ### Evaluation Precedence
 To prevent data loss and ensure user safety, evaluate each email in the following strict order:
@@ -21,16 +22,19 @@ To prevent data loss and ensure user safety, evaluate each email in the followin
 1. Security & Phishing Check ─────────────► [Is malicious/phishing?] ──► SPAM (Trash)
        │ No
        ▼
-2. Actionability Check ───────────────────► [Requires user reply/action?] ──► NEEDS_ATTENTION (Draft Reply)
+2. Actionability & Personal Notice Check ─► [Requires reply/action, OR personal/important notice (utility/bank/gov)?] ──► NEEDS_ATTENTION (Notify / Draft Reply)
        │ No
        ▼
-3. Regular & Informational Check ─────────► [Known sender / subscribed / automated?] ──► REGULAR (Archive)
+3. Newsletter / Promo / Generic Broadcast ──► [Newsletter, digest, promo, or generic non-personal announcement?] ──► DISPOSABLE (Trash)
        │ No
        ▼
-4. Cold Outreach & Marketing Check ───────► [Unsolicited pitch / mass blast?] ──► SPAM (Trash)
+4. Reference & Transactional Check ───────► [Receipt, shipping tracking, CI/CD, calendar status, work FYI?] ──► REGULAR (Archive)
+       │ No
+       ▼
+5. Cold Outreach Check ───────────────────► [Unsolicited pitch / mass blast?] ──► SPAM (Trash)
        │ Unclear
        ▼
-5. Ambiguity Fallback: Prefer safer category (NEEDS_ATTENTION > REGULAR > SPAM)
+6. Ambiguity Fallback: Prefer safer category (NEEDS_ATTENTION > REGULAR > DISPOSABLE > SPAM)
 ```
 
 ---
@@ -78,15 +82,36 @@ Unsolicited, mass, or deceptive communications that clutter the user's inbox, in
 
 ---
 
-## 3. Category 2: `REGULAR`
+## 2B. Category: `DISPOSABLE` (Move to Trash)
 
 ### Scope & Definition
-Legitimate, expected communications that provide useful context, status updates, or reference material, but require **no action, reply, or immediate decision** from the user:
+Legitimate/subscribed but ephemeral emails that clutter the inbox and have no long-term reference value — these should be **deleted (moved to Trash)** rather than archived:
+- Subscribed newsletters, daily/weekly digests, and blog roundups (e.g., Medium Daily Digest, Substack/author newsletters, tech digests).
+- Retail, supermarket, and e-commerce promotional emails, discount offers, abandoned-cart/stock alerts, and sweepstakes/contests (e.g., Albert Heijn, Farfetch, Zeitauktion).
+- Promotional vendor emails, webinar invitations, and product marketing blasts.
+- **Generic, non-personal broadcasts from utilities, banks, or service providers** (e.g., Waternet general `"Beste klant"` announcement about 2027 drinking water prices, general terms updates with no personal impact or action).
+
+### Mandatory Check for Utilities, Banks & Service Providers (e.g., Waternet)
+Before classifying an email from a utility, municipality, bank, telecom, or essential service as `DISPOSABLE`:
+1. **Inspect the full body and attachments** via `read_email.py`.
+2. **Check if it is specifically for the user or contains important information**:
+   - Personal salutation with customer/contract/meter number, or addressed to the user's specific address.
+   - Personal invoice, payment due/reminder, refund, direct debit notice, or meter reading request.
+   - Planned outage, water/power shutoff, urgent contract change, or action required.
+3. **Decision**:
+   - If **personal or important** -> classify as **`NEEDS_ATTENTION`** (notify the user; do not trash).
+   - If **purely generic broadcast / non-personal info / marketing** -> classify as **`DISPOSABLE`** (move to Trash).
+
+---
+
+## 3. Category: `REGULAR` (Archive)
+
+### Scope & Definition
+Legitimate, expected communications that have **reference value** and require **no action, reply, or immediate decision** from the user:
+- Transactional receipts, paid invoices, order confirmations, and active shipment/delivery tracking updates.
 - Automated DevOps and system alerts (CI/CD passes, Dependabot bumps without conflict, release notices).
-- Subscribed technical newsletters, engineering blogs, and digest feeds.
-- Transactional receipts, payment confirmations, shipment tracking updates.
 - Automated calendar notifications (Accept/Decline responses without custom comments).
-- Broad company announcements, HR policy updates, all-hands reminders.
+- Broad internal company announcements, HR policy updates, all-hands reminders.
 
 ### Positive Detection Indicators
 - **Sender Address**:
@@ -109,11 +134,11 @@ Legitimate, expected communications that provide useful context, status updates,
   > *Subject: [GitHub] Build #4812 passed on repo/skills-repo (main)*  
   > *From: notifications@github.com*  
   > *Body: Workflow 'CI Quality Gate' succeeded on commit 8f9b1c2. View workflow run details at https://github.com/...*
-- **Example B (Subscribed Newsletter)**:
-  > *Subject: ByteByteGo Newsletter: Top 5 Architectural Patterns for Distributed Systems*  
-  > *From: alex@bytebytego.com*  
-  > *Body: In this edition, we explore CQRS, Event Sourcing, and Saga patterns... [Unsubscribe link at bottom]*
-- **Example C (Receipt / Transactional)**:
+- **Example B (Delivery / Shipment Tracking — Archive)**:
+  > *Subject: Je bestelling is onderweg*  
+  > *From: noreply@shop.nl*  
+  > *Body: Volg je verzending met track & trace...*
+- **Example C (Receipt / Transactional — Archive)**:
   > *Subject: Your receipt from Apple for iCloud+ storage*  
   > *From: no_reply@email.apple.com*  
   > *Body: Apple Invoice ID #INV-92812. Total billed: €2.99. Payment method: Master Card ending in 1234.*
@@ -167,7 +192,10 @@ High-priority messages where human intervention, intellectual judgment, or a dir
 |:---|:---:|:---|
 | **Cold recruiter message** with generic template | `SPAM` | Mass outreach with no prior context or customized fit. |
 | **Recruiter message** following up on a conversation user replied to previously | `NEEDS_ATTENTION` | Active conversation thread with ongoing interest. |
-| **Vendor promotional email** with webinar invite | `REGULAR` | Informational marketing from existing vendor. Archive, do not trash. |
+| **Vendor promotional email** with webinar invite | `DISPOSABLE` | Marketing/promo email with no reference value. Move to Trash. |
+| **Subscribed newsletter / digest** (e.g., Medium, Substack, retail offers) | `DISPOSABLE` | Ephemeral reading/promo content. Move to Trash, do not archive. |
+| **Utility / service generic broadcast** (e.g., Waternet `"Beste klant"` 2027 price info) | `DISPOSABLE` | Inspected body/attachments; no personal account action or urgent impact. Move to Trash. |
+| **Utility / service personal or important notice** (e.g., Waternet bill, meter reading, outage) | `NEEDS_ATTENTION` | Specifically for the user or important info. Flag and notify user (no draft reply needed if automated). |
 | **All-hands company announcement** from CEO | `REGULAR` | Broad company broadcast, no reply expected. |
 | **Automated GitHub mention**: `@username please review` | `NEEDS_ATTENTION` | Direct human request routed through automated notification service. |
 | **Automated CI/CD build failure** for user's active branch | `NEEDS_ATTENTION` | Requires user action to unblock pipeline. |
@@ -179,3 +207,4 @@ High-priority messages where human intervention, intellectual judgment, or a dir
 When in doubt:
 1. **Never classify an email as `SPAM` unless there is high confidence** of unsolicited marketing or malicious intent. False-positive spam trashing risks missing critical business communications.
 2. If uncertain between `REGULAR` and `NEEDS_ATTENTION`, classify as `NEEDS_ATTENTION` so the user is informed and has an opportunity to review or respond.
+3. If uncertain whether a utility/bank/government email is generic (`DISPOSABLE`) or personal/important (`NEEDS_ATTENTION`), classify as `NEEDS_ATTENTION` and notify the user.
